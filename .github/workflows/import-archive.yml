@@ -1,0 +1,64 @@
+name: Import uploaded SAZ Wallet source archive
+
+on:
+  push:
+    branches:
+      - chatgpt/import-zip-0.2
+    paths:
+      - .github/workflows/import-archive.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout uploaded archive branch
+        uses: actions/checkout@v4
+        with:
+          ref: chatgpt/import-zip-0.2
+          fetch-depth: 0
+
+      - name: Extract and safely import project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s saz-wallet.zip
+          mkdir -p "$RUNNER_TEMP/saz-import"
+          unzip -q saz-wallet.zip -d "$RUNNER_TEMP/saz-import"
+          test -d "$RUNNER_TEMP/saz-import/saz-wallet"
+
+          # Keep the repository's current release workflows, version baseline,
+          # and GitHub updater implementation. Never import local signing files
+          # or temporary legacy snapshots from the archive.
+          rsync -a             --exclude='.github/workflows/***'             --exclude='gradle/libs.versions.toml'             --exclude='app/src/main/java/com/saz/wallet/update/AppUpdateChecker.kt'             --exclude='debug.jks'             --exclude='temp/***'             "$RUNNER_TEMP/saz-import/saz-wallet/" ./
+
+          rm -f saz-wallet.zip
+          rm -f debug.jks
+          rm -f .github/workflows/import-archive.yml
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No project changes found after extraction."
+            exit 1
+          fi
+          git commit -m "Import uploaded SAZ Wallet source project"
+          git push origin HEAD:chatgpt/import-zip-0.2
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run static analysis and unit tests
+        run: ./gradlew detekt testDebugUnitTest --no-configuration-cache
+
+      - name: Run Android lint
+        run: ./gradlew lintRelease --no-configuration-cache
