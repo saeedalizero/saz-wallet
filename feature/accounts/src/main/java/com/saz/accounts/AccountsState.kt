@@ -1,0 +1,23 @@
+package com.saz.accounts
+
+import androidx.compose.runtime.Immutable
+import com.saz.legacy.data.model.AccountData
+import kotlinx.collections.immutable.ImmutableList
+
+@Immutable
+@Suppress("DataClassDefaultValues")
+data class AccountsState(
+    val baseCurrency: String,
+    val accountsData: ImmutableList<AccountData>,
+    val totalBalanceWithExcluded: String,
+    val totalBalanceWithExcludedText: String,
+    val totalBalanceWithoutExcluded: String,
+    val totalBalanceWithoutExcludedText: String,
+    val reorderVisible: Boolean,
+    val compactAccountsModeEnabled: Boolean,
+    val hideTotalBalance: Boolean,
+    val creditCardsEnabled: Boolean = false,
+    val creditOperationInProgress: Boolean = false,
+    val creditOperationError: String? = null,
+    val creditOperationSuccess: Int = 0,
+)

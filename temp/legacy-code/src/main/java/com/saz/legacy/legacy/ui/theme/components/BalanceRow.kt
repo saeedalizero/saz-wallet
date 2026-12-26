@@ -1,0 +1,230 @@
+package com.saz.wallet.ui.theme.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.saz.design.l0_system.UI
+import com.saz.design.system.financialNumberStyle
+import com.saz.legacy.SazWalletComponentPreview
+import com.saz.legacy.utils.format
+import com.saz.legacy.utils.shortenAmount
+import com.saz.legacy.utils.shouldShortAmount
+
+@Deprecated("Old design system. Use `:saz-design` and Material3")
+@Composable
+fun BalanceRowMedium(
+    currency: String,
+    balance: Double,
+    modifier: Modifier = Modifier,
+    textColor: Color = UI.colors.pureInverse,
+    balanceAmountPrefix: String? = null,
+    currencyUpfront: Boolean = true,
+    shortenBigNumbers: Boolean = false,
+    hiddenMode: Boolean = false,
+) {
+    BalanceRow(
+        modifier = modifier,
+
+        textColor = textColor,
+        currency = currency,
+        balance = balance,
+        hiddenMode = hiddenMode,
+        spacerCurrency = 12.dp,
+        currencyFontSize = 24.sp,
+        balanceFontSize = 26.sp,
+
+        balanceAmountPrefix = balanceAmountPrefix,
+        currencyUpfront = currencyUpfront,
+        shortenBigNumbers = shortenBigNumbers
+    )
+}
+
+@Composable
+fun BalanceRowMini(
+    currency: String,
+    balance: Double,
+    modifier: Modifier = Modifier,
+    textColor: Color = UI.colors.pureInverse,
+    balanceAmountPrefix: String? = null,
+    currencyUpfront: Boolean = true,
+    shortenBigNumbers: Boolean = false,
+    hiddenMode: Boolean = false,
+    doubleRowDisplay: Boolean = false,
+) {
+    BalanceRow(
+        modifier = modifier,
+
+        textColor = textColor,
+        currency = currency,
+        balance = balance,
+        hiddenMode = hiddenMode,
+        spacerCurrency = 8.dp,
+        currencyFontSize = 20.sp,
+        balanceFontSize = 22.sp,
+
+        balanceAmountPrefix = balanceAmountPrefix,
+        currencyUpfront = currencyUpfront,
+        shortenBigNumbers = shortenBigNumbers,
+        doubleRowDisplay = doubleRowDisplay
+    )
+}
+
+@Composable
+fun BalanceRow(
+    currency: String,
+    balance: Double,
+    modifier: Modifier = Modifier,
+    textColor: Color = UI.colors.pureInverse,
+    hiddenMode: Boolean = false,
+    spacerCurrency: Dp = 12.dp,
+    currencyFontSize: TextUnit? = null,
+    balanceFontSize: TextUnit? = null,
+    currencyUpfront: Boolean = true,
+    balanceAmountPrefix: String? = null,
+    shortenBigNumbers: Boolean = false,
+    doubleRowDisplay: Boolean = false,
+) {
+    val shortAmount = shortenBigNumbers && shouldShortAmount(balance)
+    val integerPartFormatted = if (shortAmount) {
+        shortenAmount(balance)
+    } else {
+        balance.format(currency)
+    }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            if (doubleRowDisplay) {
+                Currency(
+                    currency = currency,
+                    textColor = textColor,
+                    currencyFontSize = currencyFontSize
+                )
+                Spacer(Modifier.width(spacerCurrency))
+            }
+
+            if (!doubleRowDisplay) {
+                val balanceText = when {
+                    hiddenMode -> "****"
+                    balanceAmountPrefix != null -> "$balanceAmountPrefix$integerPartFormatted"
+                    else -> integerPartFormatted
+                }
+
+                val balanceCurrencyText = if (currencyUpfront) {
+                    "$currency $balanceText"
+                } else {
+                    "$balanceText $currency"
+                }
+
+                Text(
+                    text = balanceCurrencyText,
+                    style = balanceStyle(fontSize = balanceFontSize, color = textColor)
+                )
+            }
+        }
+
+        if (doubleRowDisplay) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = when {
+                        hiddenMode -> "****"
+                        balanceAmountPrefix != null -> "$balanceAmountPrefix$integerPartFormatted"
+                        else -> integerPartFormatted
+                    },
+                    style = balanceStyle(fontSize = balanceFontSize, color = textColor)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Currency(
+    currency: String,
+    currencyFontSize: TextUnit?,
+    textColor: Color,
+) {
+    Text(
+        text = currency,
+        style = financialNumberStyle(
+            fontSize = currencyFontSize ?: MaterialTheme.typography.displaySmallEmphasized.fontSize,
+            weight = CurrencyWeight,
+        ).copy(color = textColor)
+    )
+}
+
+/**
+ * Big balance figures share the Home screen's expressive number style, so the line height always
+ * matches the requested size instead of inheriting a 40sp token's metrics.
+ */
+@Composable
+private fun balanceStyle(fontSize: TextUnit?, color: Color): TextStyle = financialNumberStyle(
+    fontSize = fontSize ?: MaterialTheme.typography.displaySmallEmphasized.fontSize,
+    weight = BalanceWeight,
+).copy(color = color)
+
+private const val BalanceWeight = 800
+private const val CurrencyWeight = 300
+
+@Preview
+@Composable
+private fun Preview_Default() {
+    SazWalletComponentPreview {
+        BalanceRow(
+            textColor = UI.colors.pureInverse,
+            currency = "BGN",
+            balance = 3520000.60,
+            balanceAmountPrefix = null,
+            shortenBigNumbers = true
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun Preview_Medium() {
+    SazWalletComponentPreview {
+        BalanceRowMedium(
+            textColor = UI.colors.pureInverse,
+            currency = "BGN",
+            balance = 3520.60,
+            balanceAmountPrefix = null
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun Preview_Mini() {
+    SazWalletComponentPreview {
+        BalanceRowMini(
+            textColor = UI.colors.pureInverse,
+            currency = "BGN",
+            balance = 3520.60,
+            balanceAmountPrefix = null,
+            shortenBigNumbers = true
+        )
+    }
+}

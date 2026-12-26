@@ -1,0 +1,906 @@
+package com.saz.legacy.ui.component.transaction
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.saz.base.legacy.LegacyTag
+import com.saz.base.legacy.Transaction
+import com.saz.base.model.TransactionType
+import com.saz.data.model.Category
+import com.saz.data.model.CategoryId
+import com.saz.data.model.primitive.ColorInt
+import com.saz.data.model.primitive.IconAsset
+import com.saz.data.model.primitive.NotBlankTrimmedString
+import com.saz.design.api.LocalTimeConverter
+import com.saz.design.api.LocalTimeFormatter
+import com.saz.design.api.LocalTimeProvider
+import com.saz.design.l0_system.UI
+import com.saz.design.l0_system.style
+import com.saz.design.l1_buildingBlocks.SazText
+import com.saz.design.l1_buildingBlocks.SpacerHor
+import com.saz.design.system.expense
+import com.saz.design.system.income
+import com.saz.design.system.onExpense
+import com.saz.design.system.onIncome
+import com.saz.legacy.SazWalletPreview
+import com.saz.legacy.data.AppBaseData
+import com.saz.legacy.datamodel.Account
+import com.saz.legacy.utils.capitalizeLocal
+import com.saz.legacy.utils.dateNowUTC
+import com.saz.legacy.utils.format
+import com.saz.legacy.utils.isNotNullOrBlank
+import com.saz.legacy.utils.timeNowUTC
+import com.saz.navigation.Navigation
+import com.saz.navigation.TransactionsScreen
+import com.saz.navigation.navigation
+import com.saz.ui.R
+import com.saz.ui.component.SazListCard
+import com.saz.ui.time.TimeFormatter
+import com.saz.wallet.domain.data.SazCurrency
+import com.saz.wallet.ui.theme.Blue
+import com.saz.wallet.ui.theme.Gradient
+import com.saz.wallet.ui.theme.Green
+import com.saz.wallet.ui.theme.GreenDark
+import com.saz.wallet.ui.theme.Orange
+import com.saz.wallet.ui.theme.SazDark
+import com.saz.wallet.ui.theme.components.ItemIconSDefaultIcon
+import com.saz.wallet.ui.theme.components.SazButton
+import com.saz.wallet.ui.theme.components.SazIcon
+import com.saz.wallet.ui.theme.findContrastTextColor
+import com.saz.wallet.ui.theme.toComposeColor
+import com.saz.wallet.ui.theme.wallet.AmountCurrencyB1
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.util.UUID
+
+@Suppress("CyclomaticComplexMethod", "LongMethod")
+@Deprecated("Old design system. Use `:saz-design` and Material3")
+@Composable
+fun TransactionCard(
+    baseData: AppBaseData,
+    transaction: Transaction,
+    shouldShowAccountSpecificColorInTransactions: Boolean,
+    onPayOrGet: (Transaction) -> Unit,
+    modifier: Modifier = Modifier,
+    onSkipTransaction: (Transaction) -> Unit = {},
+    onClick: (Transaction) -> Unit,
+) {
+    val accountExists = baseData.accounts.any { it.id == transaction.accountId }
+    SazListCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 12.dp)
+            .testTag("transaction_card"),
+        onClick = if (accountExists) ({ onClick(transaction) }) else null,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        // TODO: Optimize this
+        val transactionCurrency =
+            baseData.accounts.find { it.id == transaction.accountId }?.currency
+                ?: baseData.baseCurrency
+
+        val toAccountCurrency =
+            baseData.accounts.find { it.id == transaction.toAccountId }?.currency
+                ?: baseData.baseCurrency
+
+        Spacer(Modifier.height(20.dp))
+
+        TransactionHeaderRow(
+            transaction = transaction,
+            categories = baseData.categories,
+            accounts = baseData.accounts,
+            shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions
+        )
+
+        if (transaction.dueDate != null) {
+            Spacer(Modifier.height(12.dp))
+            val timeFormatter = LocalTimeFormatter.current
+            val timeProvider = LocalTimeProvider.current
+            Text(
+                modifier = Modifier.padding(horizontal = CardInset),
+                text = stringResource(
+                    R.string.due_on,
+                    with(timeFormatter) {
+                        transaction.dueDate!!.formatLocal(
+                            TimeFormatter.Style.DateOnly(
+                                includeWeekDay = true
+                            )
+                        )
+                    }
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (transaction.dueDate!!.isAfter(timeProvider.utcNow())) {
+                    MaterialTheme.colorScheme.secondary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+
+        if (transaction.title.isNotNullOrBlank()) {
+            Spacer(
+                Modifier.height(
+                    if (transaction.dueDate != null) 8.dp else 12.dp
+                )
+            )
+            Text(
+                modifier = Modifier.padding(horizontal = CardInset),
+                text = transaction.title!!,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+
+        val description = getTransactionDescription(transaction)
+        if (!description.isNullOrBlank()) {
+            Spacer(Modifier.height(if (transaction.title.isNotNullOrBlank()) 4.dp else 8.dp))
+            Text(
+                text = description,
+                modifier = Modifier.padding(horizontal = CardInset),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        if (transaction.dueDate != null) {
+            Spacer(Modifier.height(12.dp))
+        } else {
+            Spacer(Modifier.height(16.dp))
+        }
+
+        TypeAmountCurrency(
+            transactionType = transaction.type,
+            dueDate = with(LocalTimeConverter.current) {
+                transaction.dueDate?.toLocalDateTime()
+            },
+            currency = transactionCurrency,
+            amount = transaction.amount.toDouble()
+        )
+
+        if (transaction.type == TransactionType.TRANSFER && toAccountCurrency != transactionCurrency) {
+            Text(
+                modifier = Modifier.padding(start = CardInset + 44.dp),
+                text = "${
+                    transaction.toAmount.toDouble()
+                        .format(SazCurrency.getDecimalPlaces(toAccountCurrency))
+                } $toAccountCurrency",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        if (transaction.dueDate != null && transaction.dateTime == null) {
+            // Pay/Get button
+            Spacer(Modifier.height(16.dp))
+            val isExpense = transaction.type == TransactionType.EXPENSE
+            Row(modifier = Modifier.padding(horizontal = CardInset)) {
+                FilledTonalButton(
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.weight(1f),
+                    onClick = { onSkipTransaction(transaction) },
+                ) {
+                    Text(text = stringResource(R.string.skip))
+                }
+
+                Spacer(Modifier.width(8.dp))
+
+                SazButton(
+                    modifier = Modifier.weight(1f),
+                    text = if (isExpense) stringResource(R.string.pay) else stringResource(R.string.get),
+                    wrapContentMode = false,
+                    backgroundGradient = Gradient.solid(
+                        if (isExpense) {
+                            MaterialTheme.colorScheme.expense
+                        } else {
+                            MaterialTheme.colorScheme.income
+                        }
+                    ),
+                    textStyle = UI.typo.b2.style(
+                        color = if (isExpense) {
+                            MaterialTheme.colorScheme.onExpense
+                        } else {
+                            MaterialTheme.colorScheme.onIncome
+                        },
+                        fontWeight = FontWeight.Bold
+                    ),
+                    iconTint = if (isExpense) {
+                        MaterialTheme.colorScheme.onExpense
+                    } else {
+                        MaterialTheme.colorScheme.onIncome
+                    }
+                ) {
+                    onPayOrGet(transaction)
+                }
+            }
+        }
+
+        if (transaction.tags.isNotEmpty()) {
+            TransactionTags(transaction.tags)
+        }
+
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun ColumnScope.TransactionTags(tags: ImmutableList<LegacyTag>) {
+    Spacer(Modifier.height(12.dp))
+
+    LazyRow(
+        modifier = Modifier.padding(horizontal = CardInset)
+    ) {
+        item {
+            Text(
+                text = stringResource(R.string.tags),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+
+        items(tags, key = { it.id }) { tag ->
+            Text(
+                text = "#${tag.name}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TransactionHeaderRow(
+    transaction: Transaction,
+    categories: List<Category>,
+    accounts: List<Account>,
+    shouldShowAccountSpecificColorInTransactions: Boolean,
+) {
+    val nav = navigation()
+
+    val category = category(
+        categoryId = transaction.categoryId,
+        categories = categories
+    )
+
+    if (transaction.type == TransactionType.TRANSFER) {
+        Column(
+            modifier = Modifier.padding(horizontal = CardInset),
+        ) {
+            if (category != null) {
+                CategoryBadgeDisplay(category, nav)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            TransferHeader(
+                accounts = accounts,
+                transaction = transaction,
+                shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions
+            )
+        }
+    } else {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = CardInset),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (category != null) {
+                CategoryBadgeDisplay(category, nav)
+            }
+
+            val account = account(
+                accountId = transaction.accountId,
+                accounts = accounts
+            )
+
+            val accountBackgroundColor = if (shouldShowAccountSpecificColorInTransactions) {
+                account?.color?.toComposeColor() ?: MaterialTheme.colorScheme.surfaceContainerHighest
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHighest
+            }
+
+            TransactionBadge(
+                text = account?.name ?: stringResource(R.string.deleted),
+                backgroundColor = accountBackgroundColor,
+                icon = account?.icon,
+                defaultIcon = R.drawable.ic_custom_account_s
+            ) {
+                account?.let {
+                    nav.navigateTo(
+                        TransactionsScreen(
+                            accountId = account.id,
+                            categoryId = null
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CategoryBadgeDisplay(
+    category: Category,
+    nav: Navigation,
+) {
+    TransactionBadge(
+        text = category.name.value,
+        backgroundColor = category.color.value.toComposeColor(),
+        icon = category.icon?.id,
+        defaultIcon = R.drawable.ic_custom_category_s
+    ) {
+        // Navigation logic
+        nav.navigateTo(
+            TransactionsScreen(
+                accountId = null,
+                categoryId = category.id.value
+            )
+        )
+    }
+}
+
+@Composable
+private fun getTransactionDescription(transaction: Transaction): String? {
+    val paidFor = with(LocalTimeConverter.current) {
+        transaction.paidFor?.toLocalDateTime()
+    }
+    return when {
+        transaction.description.isNotNullOrBlank() -> transaction.description!!
+        transaction.recurringRuleId != null &&
+                transaction.dueDate == null &&
+                paidFor != null -> {
+            stringResource(
+                R.string.bill_paid,
+                paidFor.month.name.lowercase().capitalizeLocal(),
+                paidFor.year.toString()
+            )
+        }
+
+        else -> null
+    }
+}
+
+@Composable
+private fun TransactionBadge(
+    text: String,
+    backgroundColor: Color,
+    icon: String?,
+    @DrawableRes
+    defaultIcon: Int,
+
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(UI.shapes.rFull)
+            .background(backgroundColor, UI.shapes.rFull)
+            .clickable {
+                onClick()
+            }
+            .padding(end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SpacerHor(width = 8.dp)
+
+        val contrastColor = findContrastTextColor(backgroundColor)
+
+        ItemIconSDefaultIcon(
+            iconName = icon,
+            defaultIcon = defaultIcon,
+            tint = contrastColor
+        )
+
+        SpacerHor(width = 4.dp)
+
+        SazText(
+            text = text,
+            typo = UI.typo.c.style(
+                color = contrastColor,
+                fontWeight = FontWeight.ExtraBold
+            )
+        )
+
+        SpacerHor(width = 20.dp)
+    }
+}
+
+private const val TransferHeaderGradientThreshold = 0.35f
+
+/** Horizontal inset of everything inside a transaction card, so badges, text and amounts share one edge. */
+private val CardInset = 20.dp
+
+@Composable
+private fun TransferHeader(
+    accounts: List<Account>,
+    transaction: Transaction,
+    shouldShowAccountSpecificColorInTransactions: Boolean
+) {
+    val account = remember(accounts, transaction) {
+        accounts.find { transaction.accountId == it.id }
+    }
+    val toAccount = remember(accounts, transaction) {
+        accounts.find { transaction.toAccountId == it.id }
+    }
+
+    Row(
+        modifier = Modifier
+            .then(
+                if (shouldShowAccountSpecificColorInTransactions && account != null && toAccount != null) {
+                    Modifier
+                        .background(
+                            brush = Brush.horizontalGradient(
+                                0f to account.color.toComposeColor(),
+                                (TransferHeaderGradientThreshold) to account.color.toComposeColor(),
+                                (1f - TransferHeaderGradientThreshold) to toAccount.color.toComposeColor(),
+                                1f to toAccount.color.toComposeColor()
+                            ),
+                            shape = UI.shapes.rFull
+                        )
+                } else {
+                    Modifier.background(UI.colors.pure, UI.shapes.rFull)
+                }
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Spacer(Modifier.width(8.dp))
+
+        val accountContrastColor =
+            if (shouldShowAccountSpecificColorInTransactions && account != null) {
+                findContrastTextColor(account.color.toComposeColor())
+            } else {
+                UI.colors.pureInverse
+            }
+
+        ItemIconSDefaultIcon(
+            iconName = account?.icon,
+            defaultIcon = R.drawable.ic_custom_account_s,
+            tint = accountContrastColor
+        )
+
+        Spacer(Modifier.width(4.dp))
+
+        Text(
+            modifier = Modifier
+                .padding(vertical = 8.dp),
+            // used toString() in case of null
+            text = account?.name.toString(),
+            style = UI.typo.c.style(
+                fontWeight = FontWeight.ExtraBold,
+                color = accountContrastColor
+            )
+        )
+
+        Spacer(Modifier.width(12.dp))
+
+        SazIcon(icon = R.drawable.ic_arrow_right, tint = accountContrastColor)
+
+        Spacer(Modifier.width(12.dp))
+
+        val toAccountContrastColor =
+            if (shouldShowAccountSpecificColorInTransactions && toAccount != null) {
+                findContrastTextColor(toAccount.color.toComposeColor())
+            } else {
+                UI.colors.pureInverse
+            }
+
+        ItemIconSDefaultIcon(
+            iconName = toAccount?.icon,
+            defaultIcon = R.drawable.ic_custom_account_s,
+            tint = toAccountContrastColor
+        )
+
+        Spacer(Modifier.width(4.dp))
+
+        Text(
+            modifier = Modifier
+                .padding(vertical = 8.dp),
+            // used toString() in case of null
+            text = toAccount?.name.toString(),
+            style = UI.typo.c.style(
+                fontWeight = FontWeight.ExtraBold,
+                color = toAccountContrastColor
+            )
+        )
+
+        Spacer(Modifier.width(20.dp))
+    }
+}
+
+@Composable
+fun TypeAmountCurrency(
+    transactionType: TransactionType,
+    dueDate: LocalDateTime?,
+    currency: String,
+    amount: Double,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.testTag("type_amount_currency"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Spacer(Modifier.width(CardInset))
+
+        val scheme = MaterialTheme.colorScheme
+        val style = when (transactionType) {
+            TransactionType.INCOME -> {
+                AmountTypeStyle(
+                    icon = R.drawable.ic_income,
+                    containerColor = scheme.tertiaryContainer,
+                    iconTint = scheme.onTertiaryContainer,
+                    textColor = scheme.tertiary
+                )
+            }
+
+            TransactionType.EXPENSE -> {
+                when {
+                    dueDate != null && dueDate.isAfter(timeNowUTC()) -> {
+                        // Upcoming Expense
+                        AmountTypeStyle(
+                            icon = R.drawable.ic_expense,
+                            containerColor = scheme.secondaryContainer,
+                            iconTint = scheme.onSecondaryContainer,
+                            textColor = scheme.secondary
+                        )
+                    }
+
+                    dueDate != null && dueDate.isBefore(dateNowUTC().atStartOfDay()) -> {
+                        // Overdue Expense
+                        AmountTypeStyle(
+                            icon = R.drawable.ic_overdue,
+                            containerColor = scheme.errorContainer,
+                            iconTint = scheme.onErrorContainer,
+                            textColor = scheme.error
+                        )
+                    }
+
+                    else -> {
+                        // Normal Expense
+                        AmountTypeStyle(
+                            icon = R.drawable.ic_expense,
+                            containerColor = scheme.surfaceContainerHighest,
+                            iconTint = scheme.onSurfaceVariant,
+                            textColor = scheme.onSurface
+                        )
+                    }
+                }
+            }
+
+            TransactionType.TRANSFER -> {
+                // Transfer
+                AmountTypeStyle(
+                    icon = R.drawable.ic_transfer,
+                    containerColor = scheme.primaryContainer,
+                    iconTint = scheme.onPrimaryContainer,
+                    textColor = scheme.primary
+                )
+            }
+        }
+
+        SazIcon(
+            modifier = Modifier
+                .background(style.containerColor, CircleShape),
+            icon = style.icon,
+            tint = style.iconTint
+        )
+
+        Spacer(Modifier.width(12.dp))
+
+        AmountCurrencyB1(
+            amount = amount,
+            currency = currency,
+            textColor = style.textColor
+        )
+
+        Spacer(Modifier.width(CardInset))
+    }
+}
+
+private data class AmountTypeStyle(
+    @DrawableRes val icon: Int,
+    val containerColor: Color,
+    val iconTint: Color,
+    val textColor: Color
+)
+
+@Preview
+@Composable
+private fun PreviewUpcomingExpense() {
+    SazWalletPreview {
+        LazyColumn(Modifier.fillMaxSize()) {
+            val cash = Account(name = "Cash", Green.toArgb())
+            val food = Category(
+                name = NotBlankTrimmedString.unsafe("Food"),
+                color = ColorInt(Blue.toArgb()),
+                icon = null,
+                id = CategoryId(UUID.randomUUID()),
+                orderNum = 0.0,
+            )
+
+            item {
+                TransactionCard(
+                    baseData = AppBaseData(
+                        baseCurrency = "BGN",
+                        categories = persistentListOf(food),
+                        accounts = persistentListOf(cash)
+                    ),
+                    transaction = Transaction(
+                        accountId = cash.id,
+                        title = "Lidl pazar",
+                        categoryId = food.id.value,
+                        amount = 250.75.toBigDecimal(),
+                        dueDate = timeNowUTC().plusDays(5).toInstant(ZoneOffset.UTC),
+                        dateTime = null,
+                        type = TransactionType.EXPENSE,
+                    ),
+                    shouldShowAccountSpecificColorInTransactions = false,
+                    onPayOrGet = {},
+                ) {
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewUpcomingExpenseBadgeSecondRow() {
+    SazWalletPreview {
+        LazyColumn(Modifier.fillMaxSize()) {
+            val cash = Account(name = "Cash", Green.toArgb())
+            val food = Category(
+                name = NotBlankTrimmedString.unsafe("Food-Travel-Entertaiment-Food"),
+                color = ColorInt(Blue.toArgb()),
+                icon = null,
+                id = CategoryId(UUID.randomUUID()),
+                orderNum = 0.0,
+            )
+
+            item {
+                TransactionCard(
+                    baseData = AppBaseData(
+                        baseCurrency = "BGN",
+                        categories = persistentListOf(food),
+                        accounts = persistentListOf(cash)
+                    ),
+                    transaction = Transaction(
+                        accountId = cash.id,
+                        title = "Lidl pazar",
+                        categoryId = food.id.value,
+                        amount = 250.75.toBigDecimal(),
+                        dueDate = timeNowUTC().plusDays(5).toInstant(ZoneOffset.UTC),
+                        dateTime = null,
+                        type = TransactionType.EXPENSE,
+                    ),
+                    shouldShowAccountSpecificColorInTransactions = false,
+                    onPayOrGet = {},
+                ) {
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewOverdueExpense() {
+    SazWalletPreview {
+        LazyColumn(Modifier.fillMaxSize()) {
+            val cash = Account(name = "Cash", color = Green.toArgb())
+            val food = Category(
+                name = NotBlankTrimmedString.unsafe("Rent"),
+                color = ColorInt(Green.toArgb()),
+                icon = null,
+                id = CategoryId(UUID.randomUUID()),
+                orderNum = 0.0,
+            )
+
+            item {
+                TransactionCard(
+                    baseData = AppBaseData(
+                        baseCurrency = "BGN",
+                        categories = persistentListOf(food),
+                        accounts = persistentListOf(cash)
+                    ),
+                    transaction = Transaction(
+                        accountId = cash.id,
+                        title = "Rent",
+                        categoryId = food.id.value,
+                        amount = 500.0.toBigDecimal(),
+                        dueDate = timeNowUTC().minusDays(5).toInstant(ZoneOffset.UTC),
+                        dateTime = null,
+                        type = TransactionType.EXPENSE
+                    ),
+                    shouldShowAccountSpecificColorInTransactions = false,
+                    onPayOrGet = {},
+                ) {
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewNormalExpense() {
+    SazWalletPreview {
+        LazyColumn(Modifier.fillMaxSize()) {
+            val cash = Account(name = "Cash", color = Green.toArgb())
+            val food = Category(
+                name = NotBlankTrimmedString.unsafe("Bitovi"),
+                color = ColorInt(Orange.toArgb()),
+                icon = IconAsset.unsafe("groceries"),
+                id = CategoryId(UUID.randomUUID()),
+                orderNum = 0.0,
+            )
+
+            item {
+                TransactionCard(
+                    baseData = AppBaseData(
+                        baseCurrency = "BGN",
+                        categories = persistentListOf(food),
+                        accounts = persistentListOf(cash)
+                    ),
+                    transaction = Transaction(
+                        accountId = cash.id,
+                        title = "Близкия магазин",
+                        categoryId = food.id.value,
+                        amount = 32.51.toBigDecimal(),
+                        dateTime = timeNowUTC().toInstant(ZoneOffset.UTC),
+                        type = TransactionType.EXPENSE
+                    ),
+                    shouldShowAccountSpecificColorInTransactions = false,
+                    onPayOrGet = {},
+                ) {
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewIncome() {
+    SazWalletPreview {
+        LazyColumn(Modifier.fillMaxSize()) {
+            val cash = Account(name = "DSK Bank", color = Green.toArgb())
+            val category = Category(
+                name = NotBlankTrimmedString.unsafe("Salary"),
+                color = ColorInt(GreenDark.toArgb()),
+                icon = null,
+                id = CategoryId(UUID.randomUUID()),
+                orderNum = 0.0,
+            )
+
+            item {
+                TransactionCard(
+                    baseData = AppBaseData(
+                        baseCurrency = "BGN",
+                        categories = persistentListOf(category),
+                        accounts = persistentListOf(cash)
+                    ),
+                    transaction = Transaction(
+                        accountId = cash.id,
+                        title = "Qredo Salary May",
+                        categoryId = category.id.value,
+                        amount = 8049.70.toBigDecimal(),
+                        dateTime = timeNowUTC().toInstant(ZoneOffset.UTC),
+                        type = TransactionType.INCOME
+                    ),
+                    shouldShowAccountSpecificColorInTransactions = false,
+                    onPayOrGet = {},
+                ) {
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewTransfer() {
+    SazWalletPreview {
+        LazyColumn(Modifier.fillMaxSize()) {
+            val acc1 = Account(name = "DSK Bank", color = Green.toArgb(), icon = "bank")
+            val acc2 = Account(name = "Revolut", color = SazDark.toArgb(), icon = "revolut")
+
+            item {
+                TransactionCard(
+                    baseData = AppBaseData(
+                        baseCurrency = "BGN",
+                        categories = persistentListOf(),
+                        accounts = persistentListOf(acc1, acc2)
+                    ),
+                    transaction = Transaction(
+                        accountId = acc1.id,
+                        toAccountId = acc2.id,
+                        title = "Top-up revolut",
+                        amount = 1000.0.toBigDecimal(),
+                        dateTime = timeNowUTC().toInstant(ZoneOffset.UTC),
+                        type = TransactionType.TRANSFER
+                    ),
+                    shouldShowAccountSpecificColorInTransactions = false,
+                    onPayOrGet = {},
+                ) {
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewTransfer_differentCurrency() {
+    SazWalletPreview {
+        LazyColumn(Modifier.fillMaxSize()) {
+            val acc1 = Account(name = "DSK Bank", color = Green.toArgb(), icon = "bank")
+            val acc2 = Account(
+                name = "Revolut",
+                currency = "EUR",
+                color = SazDark.toArgb(),
+                icon = "revolut"
+            )
+
+            item {
+                TransactionCard(
+                    baseData = AppBaseData(
+                        baseCurrency = "BGN",
+                        categories = persistentListOf(),
+                        accounts = persistentListOf(acc1, acc2)
+                    ),
+                    transaction = Transaction(
+                        accountId = acc1.id,
+                        toAccountId = acc2.id,
+                        title = "Top-up revolut",
+                        amount = 1000.0.toBigDecimal(),
+                        toAmount = 510.toBigDecimal(),
+                        dateTime = timeNowUTC().toInstant(ZoneOffset.UTC),
+                        type = TransactionType.TRANSFER
+                    ),
+                    shouldShowAccountSpecificColorInTransactions = true,
+                    onPayOrGet = {},
+                ) {
+                }
+            }
+        }
+    }
+}

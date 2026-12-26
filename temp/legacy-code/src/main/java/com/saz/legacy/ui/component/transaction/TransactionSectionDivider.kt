@@ -1,0 +1,190 @@
+package com.saz.legacy.ui.component.transaction
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.saz.design.system.SazSpacing
+import com.saz.design.system.income
+import com.saz.legacy.SazWalletComponentPreview
+import com.saz.legacy.utils.clickableNoIndication
+import com.saz.legacy.utils.format
+import com.saz.legacy.utils.rememberInteractionSource
+import com.saz.legacy.utils.springBounce
+import com.saz.ui.R
+import com.saz.wallet.ui.theme.components.SazDividerDot
+import com.saz.wallet.ui.theme.components.SazIcon
+
+/** Collapsible list section header ("Upcoming", "Overdue", ...) with the section's income and expense totals. */
+@Composable
+fun SectionDivider(
+    expanded: Boolean,
+    title: String,
+    titleColor: Color,
+    baseCurrency: String,
+    income: Double,
+    expenses: Double,
+
+    showIncomeExpenseRow: Boolean = true,
+
+    setExpanded: (Boolean) -> Unit
+) {
+    Spacer(Modifier.height(24.dp))
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickableNoIndication(rememberInteractionSource()) {
+                setExpanded(!expanded)
+            }
+            .padding(horizontal = SazSpacing.screenGutter),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val expandIconRotation by animateFloatAsState(
+            targetValue = if (expanded) -180f else 0f,
+            animationSpec = springBounce()
+        )
+
+        Column {
+            Text(
+                modifier = Modifier.testTag("upcoming_title"),
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = titleColor,
+            )
+
+            if (showIncomeExpenseRow) {
+                Spacer(Modifier.height(4.dp))
+
+                SectionDividerIncomeExpenseRow(
+                    income = income,
+                    expenses = expenses,
+                    baseCurrency = baseCurrency
+                )
+            } else {
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        SazIcon(
+            modifier = Modifier.rotate(expandIconRotation),
+            icon = R.drawable.ic_expandarrow,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SectionDividerIncomeExpenseRow(
+    income: Double,
+    expenses: Double,
+    baseCurrency: String
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (expenses > 0) {
+            Text(
+                modifier = Modifier.testTag("upcoming_expense"),
+                text = "${expenses.format(baseCurrency)} $baseCurrency",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = stringResource(R.string.expenses_lowercase),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        if (income > 0 && expenses > 0) {
+            Spacer(Modifier.width(8.dp))
+
+            SazDividerDot()
+
+            Spacer(Modifier.width(8.dp))
+        }
+
+        if (income > 0) {
+            Text(
+                modifier = Modifier.testTag("upcoming_income"),
+                text = "${income.format(baseCurrency)} $baseCurrency",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.income,
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = stringResource(R.string.income_lowercase),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun Preview_Income_Expenses() {
+    SazWalletComponentPreview {
+        SectionDivider(
+            expanded = true,
+            title = "Upcoming",
+            titleColor = MaterialTheme.colorScheme.secondary,
+            baseCurrency = "BGN",
+            income = 8043.23,
+            expenses = 923.87
+        ) {
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun Preview_Expenses() {
+    SazWalletComponentPreview {
+        SectionDivider(
+            expanded = true,
+            title = "Overdue",
+            titleColor = MaterialTheme.colorScheme.error,
+            baseCurrency = "BGN",
+            income = 0.0,
+            expenses = 923.87
+        ) {
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun Preview_Income() {
+    SazWalletComponentPreview {
+        SectionDivider(
+            expanded = true,
+            title = "Upcoming",
+            titleColor = MaterialTheme.colorScheme.secondary,
+            baseCurrency = "BGN",
+            income = 8043.23,
+            expenses = 0.0
+        ) {
+        }
+    }
+}

@@ -1,0 +1,919 @@
+package com.saz.categories
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.saz.base.legacy.Theme
+import com.saz.data.model.Category
+import com.saz.data.model.CategoryId
+import com.saz.data.model.primitive.ColorInt
+import com.saz.data.model.primitive.IconAsset
+import com.saz.data.model.primitive.NotBlankTrimmedString
+import com.saz.design.l0_system.UI
+import com.saz.design.l0_system.style
+import com.saz.legacy.SazWalletPreview
+import com.saz.legacy.ui.SearchInput
+import com.saz.legacy.utils.balancePrefix
+import com.saz.legacy.utils.compactBalancePrefix
+import com.saz.legacy.utils.format
+import com.saz.legacy.utils.selectEndTextFieldValue
+import com.saz.navigation.CategoriesScreen
+import com.saz.navigation.TransactionsScreen
+import com.saz.navigation.navigation
+import com.saz.navigation.screenScopedViewModel
+import com.saz.ui.R
+import com.saz.ui.rememberScrollPositionListState
+import com.saz.wallet.domain.data.SortOrder
+import com.saz.wallet.ui.theme.Green
+import com.saz.wallet.ui.theme.GreenDark
+import com.saz.wallet.ui.theme.GreenLight
+import com.saz.wallet.ui.theme.Orange
+import com.saz.wallet.ui.theme.SazDark
+import com.saz.wallet.ui.theme.components.BalanceRow
+import com.saz.wallet.ui.theme.components.CircleButtonFilled
+import com.saz.wallet.ui.theme.components.ItemIconSDefaultIcon
+import com.saz.wallet.ui.theme.components.ReorderButton
+import com.saz.wallet.ui.theme.components.ReorderItemLabel
+import com.saz.wallet.ui.theme.components.ReorderModalSingleType
+import com.saz.wallet.ui.theme.findContrastTextColor
+import com.saz.wallet.ui.theme.modal.ModalSet
+import com.saz.wallet.ui.theme.modal.ModalTitle
+import com.saz.wallet.ui.theme.modal.SazModal
+import com.saz.wallet.ui.theme.modal.edit.CategoryModal
+import com.saz.wallet.ui.theme.modal.edit.CategoryModalData
+import com.saz.wallet.ui.theme.toComposeColor
+import com.saz.wallet.ui.theme.wallet.AmountCurrencyB1
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import java.util.UUID
+
+@Composable
+fun BoxWithConstraintsScope.CategoriesScreen(screen: CategoriesScreen) {
+    val viewModel: CategoriesViewModel = screenScopedViewModel()
+    val state = viewModel.uiState()
+
+    UI(
+        state = state,
+        onEvent = viewModel::onEvent
+    )
+}
+
+@Composable
+private fun BoxWithConstraintsScope.UI(
+    state: CategoriesScreenState = CategoriesScreenState(
+        compactCategoriesModeEnabled = false,
+        showCategorySearchBar = false
+    ),
+    onEvent: (CategoriesScreenEvent) -> Unit = {}
+) {
+    val nav = navigation()
+    val sazContext = com.saz.legacy.sazWalletCtx()
+    var listState = rememberLazyListState()
+    if (!state.categories.isEmpty()) {
+        listState = rememberScrollPositionListState(
+            key = "categories_lazy_column",
+            initialFirstVisibleItemIndex = sazContext.categoriesListState?.firstVisibleItemIndex
+                ?: 0,
+            initialFirstVisibleItemScrollOffset = sazContext.categoriesListState?.firstVisibleItemScrollOffset
+                ?: 0
+        )
+    }
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        state = listState
+    ) {
+        item {
+            Spacer(Modifier.height(32.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Spacer(Modifier.width(16.dp))
+
+                Text(
+                    text = stringResource(R.string.categories),
+                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Spacer(Modifier.weight(1f))
+
+                CircleButtonFilled(
+                    icon = R.drawable.ic_sort_by_alpha_24,
+                    onClick = {
+                        onEvent(CategoriesScreenEvent.OnSortOrderModalVisible(visible = true))
+                    },
+                    clickAreaPadding = 12.dp
+                )
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                ReorderButton {
+                    onEvent(CategoriesScreenEvent.OnReorderModalVisible(true))
+                }
+
+                Spacer(Modifier.width(24.dp))
+            }
+
+            if (state.showCategorySearchBar) {
+                Spacer(Modifier.height(16.dp))
+                SearchField(onSearch = { onEvent(CategoriesScreenEvent.OnSearchQueryUpdate(it)) })
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
+        items(state.categories, key = { it.category.id.value }) { categoryData ->
+            CategoryCard(
+                currency = state.baseCurrency,
+                categoryData = categoryData,
+                compactModeEnabled = state.compactCategoriesModeEnabled,
+                onLongClick = {
+                    onEvent(CategoriesScreenEvent.OnReorderModalVisible(true))
+                }
+            ) {
+                nav.navigateTo(
+                    TransactionsScreen(
+                        accountId = null,
+                        categoryId = categoryData.category.id.value
+                    )
+                )
+            }
+        }
+
+        item {
+            Spacer(Modifier.height(150.dp)) // scroll hack
+        }
+    }
+    CategoriesBottomBar(
+        onAddCategory = {
+            onEvent(
+                CategoriesScreenEvent.OnCategoryModalVisible(
+                    CategoryModalData(category = null)
+                )
+            )
+        },
+        onClose = {
+            nav.back()
+        },
+    )
+
+    ReorderModalSingleType(
+        visible = state.reorderModalVisible,
+        initialItems = state.categories,
+        dismiss = {
+            onEvent(CategoriesScreenEvent.OnReorderModalVisible(false))
+        },
+        onReordered = {
+            onEvent(CategoriesScreenEvent.OnReorder(it))
+        }
+    ) { _, item ->
+        ReorderItemLabel(
+            text = item.category.name.value,
+            accentColor = item.category.color.value.toComposeColor(),
+            iconName = item.category.icon?.id,
+            defaultIcon = R.drawable.ic_custom_category_s,
+        )
+    }
+
+    CategoryModal(
+        modal = state.categoryModalData,
+        onCreateCategory = {
+            onEvent(CategoriesScreenEvent.OnCreateCategory(it))
+        },
+        onEditCategory = { },
+        dismiss = {
+            onEvent(CategoriesScreenEvent.OnCategoryModalVisible(null))
+        }
+    )
+
+    SortModal(
+        initialType = state.sortOrder,
+        items = state.sortOrderItems,
+        visible = state.sortModalVisible,
+        dismiss = {
+            onEvent(CategoriesScreenEvent.OnSortOrderModalVisible(visible = false))
+        },
+        onSortOrderChange = {
+            onEvent(CategoriesScreenEvent.OnReorder(state.categories, it))
+        }
+    )
+}
+
+@Composable
+private fun CategoryCard(
+    currency: String,
+    categoryData: CategoryData,
+    compactModeEnabled: Boolean,
+    onLongClick: () -> Unit,
+    onClick: () -> Unit
+) {
+    val contrastColor = findContrastTextColor(categoryData.category.color.value.toComposeColor())
+
+    if (!compactModeEnabled) {
+        Spacer(Modifier.height(16.dp))
+        DefaultCategoryCard(onClick, categoryData, currency)
+    } else {
+        Spacer(Modifier.height(8.dp))
+        CompactCategoryCard(
+            categoryData = categoryData,
+            contrastColor = contrastColor,
+            currency = currency,
+            onClick = onClick
+        )
+    }
+}
+
+@Composable
+private fun DefaultCategoryCard(
+    onClick: () -> Unit,
+    categoryData: CategoryData,
+    currency: String
+) {
+    Card(
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth(),
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        )
+    ) {
+        CategoryHeader(
+            categoryData = categoryData,
+            currency = currency,
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        // Emitting content
+        AddedSpent(
+            currency = currency,
+            monthlyIncome = categoryData.monthlyIncome,
+            monthlyExpenses = categoryData.monthlyExpenses
+        )
+
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun CompactCategoryCard(
+    categoryData: CategoryData,
+    contrastColor: Color,
+    currency: String,
+    onClick: () -> Unit
+) {
+    val category = categoryData.category
+    val balancePrefixValue = compactBalancePrefix(
+        income = categoryData.monthlyIncome,
+        expenses = categoryData.monthlyExpenses
+    )
+
+    Card(
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth(),
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(all = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(category.color.value.toComposeColor()),
+                contentAlignment = Alignment.Center,
+            ) {
+                ItemIconSDefaultIcon(
+                    iconName = category.icon?.id,
+                    defaultIcon = R.drawable.ic_custom_account_s,
+                    tint = contrastColor
+                )
+            }
+
+            Row(
+                modifier =
+                Modifier
+                    .padding(horizontal = 8.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // The name takes what's left after the amount, so a long name ellipsizes instead
+                // of pushing the amount off the row.
+                Text(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                    text = category.name.value,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Format the monthly balance according to the currency format and remove
+                    // any '+' or '-' signs that might be included from the prefix to ensure
+                    // a clean and consistent representation.
+                    val currencyFormatted =
+                        categoryData.monthlyBalance.format(currency).replace(Regex("[+-]"), "")
+
+                    Text(
+                        text = "$balancePrefixValue$currencyFormatted",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = currency,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AddedSpent(
+    monthlyIncome: Double,
+    monthlyExpenses: Double,
+    currency: String,
+    modifier: Modifier = Modifier,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
+    dividerColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    center: Boolean = true,
+    dividerSpacer: Dp? = null,
+
+    ) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (center) {
+            Spacer(Modifier.weight(1f))
+        }
+
+        LabelAmount(
+            textColor = textColor,
+            label = stringResource(R.string.month_expenses),
+            amount = monthlyExpenses,
+            currency = currency,
+            center = center
+        )
+
+        if (center) {
+            Spacer(Modifier.weight(1f))
+        }
+
+        if (dividerSpacer != null) {
+            Spacer(modifier = Modifier.width(dividerSpacer))
+        }
+
+        // Divider
+        Spacer(
+            modifier = Modifier
+                .width(2.dp)
+                .height(48.dp)
+                .background(dividerColor, UI.shapes.rFull)
+        )
+
+        if (center) {
+            Spacer(Modifier.weight(1f))
+        }
+
+        if (dividerSpacer != null) {
+            Spacer(modifier = Modifier.width(dividerSpacer))
+        }
+
+        LabelAmount(
+            textColor = textColor,
+            label = stringResource(R.string.month_income),
+            amount = monthlyIncome,
+            currency = currency,
+            center = center
+        )
+
+        if (center) {
+            Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun LabelAmount(
+    label: String,
+    amount: Double,
+    currency: String,
+    textColor: Color,
+    center: Boolean
+) {
+    Column(
+        horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = textColor,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AmountCurrencyB1(
+                textColor = textColor,
+                amount = amount,
+                currency = currency
+            )
+        }
+    }
+}
+
+@Composable
+private fun CategoryHeader(
+    categoryData: CategoryData,
+    currency: String,
+) {
+    val category = categoryData.category
+    val categoryColor = category.color.value.toComposeColor()
+    val contrastColor = findContrastTextColor(categoryColor)
+    val balancePrefixValue = balancePrefix(
+        income = categoryData.monthlyIncome,
+        expenses = categoryData.monthlyExpenses
+    )
+
+    Column(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Spacer(Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(categoryColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                ItemIconSDefaultIcon(
+                    iconName = category.icon?.id,
+                    defaultIcon = R.drawable.ic_custom_category_s,
+                    tint = contrastColor
+                )
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            Text(
+                text = category.name.value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        BalanceRow(
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+
+            textColor = MaterialTheme.colorScheme.onSurface,
+            currency = currency,
+            balance = categoryData.monthlyBalance,
+
+            balanceFontSize = 30.sp,
+            currencyFontSize = 30.sp,
+
+            currencyUpfront = false,
+            balanceAmountPrefix = balancePrefixValue
+        )
+    }
+}
+
+@Suppress("UnusedParameter")
+@Composable
+fun BoxWithConstraintsScope.SortModal(
+    items: ImmutableList<SortOrder>,
+    visible: Boolean,
+    initialType: SortOrder,
+    dismiss: () -> Unit,
+    onSortOrderChange: (SortOrder) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = stringResource(R.string.sort_by),
+    id: UUID = UUID.randomUUID()
+) {
+    var sortOrder by remember(initialType) {
+        mutableStateOf(initialType)
+    }
+
+    val applyChange = {
+        onSortOrderChange(sortOrder)
+        dismiss()
+    }
+
+    SazModal(
+        id = id,
+        visible = visible,
+        dismiss = dismiss,
+        PrimaryAction = {
+            ModalSet {
+                applyChange()
+            }
+        },
+    ) {
+        Spacer(Modifier.height(32.dp))
+
+        ModalTitle(text = title)
+
+        Spacer(Modifier.height(32.dp))
+
+        items.forEach {
+            SelectTypeButton(
+                text = it.displayName,
+                icon = when (it) {
+                    SortOrder.DEFAULT -> R.drawable.ic_custom_star_s
+                    SortOrder.BALANCE_AMOUNT -> R.drawable.ic_vue_money_coins
+                    SortOrder.EXPENSES -> R.drawable.ic_expense
+                    SortOrder.ALPHABETICAL -> R.drawable.ic_sort_by_alpha_24
+                },
+                selected = it == sortOrder
+            ) {
+                sortOrder = it
+                applyChange()
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun SelectTypeButton(
+    text: String,
+    @DrawableRes icon: Int,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val containerColor = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .height(64.dp)
+            .clip(MaterialTheme.shapes.large)
+            .background(
+                color = containerColor,
+                shape = MaterialTheme.shapes.large
+            )
+            .clickable {
+                onClick()
+            }
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = contentColor
+        )
+
+        Spacer(Modifier.width(12.dp))
+
+        Text(
+            modifier = Modifier.wrapContentHeight(),
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = contentColor,
+            textAlign = TextAlign.Center,
+        )
+
+        if (selected) {
+            Spacer(Modifier.weight(1f))
+
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = contentColor
+            )
+
+            Spacer(Modifier.width(4.dp))
+
+            Text(
+                text = stringResource(R.string.selected_text),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewCategoriesCompactModeEnabled(theme: Theme = Theme.LIGHT) {
+    Preview(theme = theme, compactModeEnabled = true)
+}
+
+@Preview
+@Composable
+private fun PreviewCategoriesCompactModeEnabledAndSearchBarEnabled(theme: Theme = Theme.LIGHT) {
+    Preview(theme = theme, compactModeEnabled = true, displaySearchBarEnabled = true)
+}
+
+@Preview
+@Composable
+private fun Preview(
+    theme: Theme = Theme.LIGHT,
+    compactModeEnabled: Boolean = false,
+    displaySearchBarEnabled: Boolean = false
+) {
+    SazWalletPreview(theme) {
+        val state = CategoriesScreenState(
+            baseCurrency = "BGN",
+            compactCategoriesModeEnabled = compactModeEnabled,
+            showCategorySearchBar = displaySearchBarEnabled,
+            categories = persistentListOf(
+                CategoryData(
+                    category = Category(
+                        id = CategoryId(UUID.randomUUID()),
+                        name = NotBlankTrimmedString.unsafe("Groceries"),
+                        color = ColorInt(Green.toArgb()),
+                        icon = IconAsset.unsafe("groceries"),
+                        orderNum = 0.0,
+                    ),
+                    monthlyBalance = 2125.0,
+                    monthlyExpenses = 920.0,
+                    monthlyIncome = 3045.0
+                ),
+                CategoryData(
+                    category = Category(
+                        id = CategoryId(UUID.randomUUID()),
+                        name = NotBlankTrimmedString.unsafe("Fun"),
+                        color = ColorInt(Orange.toArgb()),
+                        icon = IconAsset.unsafe("game"),
+                        orderNum = 0.0,
+                    ),
+                    monthlyBalance = 1200.0,
+                    monthlyExpenses = 750.0,
+                    monthlyIncome = 0.0
+                ),
+                CategoryData(
+                    category = Category(
+                        id = CategoryId(UUID.randomUUID()),
+                        name = NotBlankTrimmedString.unsafe("SAZ"),
+                        color = ColorInt(SazDark.toArgb()),
+                        icon = IconAsset.unsafe("star"),
+                        orderNum = 0.0,
+                    ),
+                    monthlyBalance = 1200.0,
+                    monthlyExpenses = 0.0,
+                    monthlyIncome = 5000.0
+                ),
+                CategoryData(
+                    category = Category(
+                        id = CategoryId(UUID.randomUUID()),
+                        name = NotBlankTrimmedString.unsafe("Food"),
+                        color = ColorInt(GreenLight.toArgb()),
+                        icon = IconAsset.unsafe("atom"),
+                        orderNum = 0.0,
+                    ),
+                    monthlyBalance = 12125.21,
+                    monthlyExpenses = 1350.50,
+                    monthlyIncome = 8000.48
+                ),
+                CategoryData(
+                    category = Category(
+                        id = CategoryId(UUID.randomUUID()),
+                        name = NotBlankTrimmedString.unsafe("Shisha"),
+                        color = ColorInt(GreenDark.toArgb()),
+                        icon = IconAsset.unsafe("drink"),
+                        orderNum = 0.0,
+                    ),
+                    monthlyBalance = 820.0,
+                    monthlyExpenses = 340.0,
+                    monthlyIncome = 400.0
+                ),
+
+                )
+        )
+        UI(state = state)
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewWithSearchBarEnabled(
+    theme: Theme = Theme.LIGHT,
+    compactModeEnabled: Boolean = false,
+    displaySearchBarEnabled: Boolean = true
+) {
+    SazWalletPreview(theme) {
+        val state = CategoriesScreenState(
+            baseCurrency = "BGN",
+            compactCategoriesModeEnabled = compactModeEnabled,
+            showCategorySearchBar = displaySearchBarEnabled,
+            categories = persistentListOf(
+                CategoryData(
+                    category = Category(
+                        id = CategoryId(UUID.randomUUID()),
+                        name = NotBlankTrimmedString.unsafe("Groceries"),
+                        color = ColorInt(Green.toArgb()),
+                        icon = IconAsset.unsafe("groceries"),
+                        orderNum = 0.0,
+                    ),
+                    monthlyBalance = 2125.0,
+                    monthlyExpenses = 920.0,
+                    monthlyIncome = 3045.0
+                ),
+                CategoryData(
+                    category = Category(
+                        id = CategoryId(UUID.randomUUID()),
+                        name = NotBlankTrimmedString.unsafe("Fun"),
+                        color = ColorInt(Orange.toArgb()),
+                        icon = IconAsset.unsafe("game"),
+                        orderNum = 0.0,
+                    ),
+                    monthlyBalance = 1200.0,
+                    monthlyExpenses = 750.0,
+                    monthlyIncome = 0.0
+                ),
+                CategoryData(
+                    category = Category(
+                        id = CategoryId(UUID.randomUUID()),
+                        name = NotBlankTrimmedString.unsafe("SAZ"),
+                        color = ColorInt(SazDark.toArgb()),
+                        icon = IconAsset.unsafe("star"),
+                        orderNum = 0.0,
+                    ),
+                    monthlyBalance = 1200.0,
+                    monthlyExpenses = 0.0,
+                    monthlyIncome = 5000.0
+                ),
+                CategoryData(
+                    category = Category(
+                        id = CategoryId(UUID.randomUUID()),
+                        name = NotBlankTrimmedString.unsafe("Food"),
+                        color = ColorInt(GreenLight.toArgb()),
+                        icon = IconAsset.unsafe("atom"),
+                        orderNum = 0.0,
+                    ),
+                    monthlyBalance = 12125.21,
+                    monthlyExpenses = 1350.50,
+                    monthlyIncome = 8000.48
+                ),
+                CategoryData(
+                    category = Category(
+                        id = CategoryId(UUID.randomUUID()),
+                        name = NotBlankTrimmedString.unsafe("Shisha"),
+                        color = ColorInt(GreenDark.toArgb()),
+                        icon = IconAsset.unsafe("drink"),
+                        orderNum = 0.0,
+                    ),
+                    monthlyBalance = 820.0,
+                    monthlyExpenses = 340.0,
+                    monthlyIncome = 400.0
+                ),
+
+                )
+        )
+        UI(state = state)
+    }
+}
+
+@Composable
+private fun SearchField(
+    onSearch: (String) -> Unit,
+) {
+    var searchQueryTextFieldValue by remember {
+        mutableStateOf(selectEndTextFieldValue(""))
+    }
+
+    SearchInput(
+        searchQueryTextFieldValue = searchQueryTextFieldValue,
+        hint = stringResource(R.string.search_categories),
+        focus = false,
+        showClearIcon = searchQueryTextFieldValue.text.isNotEmpty(),
+        onSetSearchQueryTextField = {
+            searchQueryTextFieldValue = it
+            onSearch(it.text)
+        }
+    )
+}
+
+/** For screenshot testing */
+@Composable
+fun CategoriesScreenUiTest(isDark: Boolean) {
+    val theme = when (isDark) {
+        true -> Theme.DARK
+        false -> Theme.LIGHT
+    }
+    Preview(theme)
+}
+
+/** For screenshot testing */
+@Composable
+fun CategoriesScreenWithSearchBarUiTest(isDark: Boolean) {
+    val theme = when (isDark) {
+        true -> Theme.DARK
+        false -> Theme.LIGHT
+    }
+    Preview(theme = theme, displaySearchBarEnabled = true)
+}
+
+/** For screenshot testing */
+@Composable
+fun CategoriesScreenCompactUiTest(isDark: Boolean) {
+    val theme = when (isDark) {
+        true -> Theme.DARK
+        false -> Theme.LIGHT
+    }
+    Preview(theme, compactModeEnabled = true)
+}
+
+/** For screenshot testing */
+@Composable
+fun CategoriesScreenWithSearchBarCompactUiTest(isDark: Boolean) {
+    val theme = when (isDark) {
+        true -> Theme.DARK
+        false -> Theme.LIGHT
+    }
+    Preview(theme, compactModeEnabled = true, displaySearchBarEnabled = true)
+}

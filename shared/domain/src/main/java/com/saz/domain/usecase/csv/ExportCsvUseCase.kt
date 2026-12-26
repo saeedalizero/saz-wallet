@@ -1,0 +1,235 @@
+package com.saz.domain.usecase.csv
+
+import android.net.Uri
+import arrow.core.Either
+import com.saz.base.model.TransactionType
+import com.saz.base.threading.DispatchersProvider
+import com.saz.base.time.TimeConverter
+import com.saz.data.file.FileSystem
+import com.saz.data.model.Account
+import com.saz.data.model.AccountId
+import com.saz.data.model.Category
+import com.saz.data.model.CategoryId
+import com.saz.data.model.Expense
+import com.saz.data.model.Income
+import com.saz.data.model.Transaction
+import com.saz.data.model.Transfer
+import com.saz.data.model.primitive.NonNegativeDouble
+import com.saz.data.model.primitive.toNonNegative
+import com.saz.data.repository.AccountRepository
+import com.saz.data.repository.CategoryRepository
+import com.saz.data.repository.TransactionRepository
+import kotlinx.coroutines.withContext
+import org.apache.commons.text.StringEscapeUtils
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import javax.inject.Inject
+import kotlin.experimental.ExperimentalTypeInference
+
+class ExportCsvUseCase @Inject constructor(
+    private val accountRepository: AccountRepository,
+    private val categoryRepository: CategoryRepository,
+    private val transactionRepository: TransactionRepository,
+    private val dispatchers: DispatchersProvider,
+    private val fileSystem: FileSystem,
+    private val timeConverter: TimeConverter
+) {
+
+    suspend fun exportToFile(
+        outputFile: Uri,
+        exportScope: suspend TransactionRepository.() -> List<Transaction> = {
+            transactionRepository.findAll()
+        }
+    ): Either<FileSystem.Failure, Unit> = withContext(dispatchers.io) {
+        val csv = exportCsv(exportScope)
+        fileSystem.writeToFile(outputFile, csv)
+    }
+
+    suspend fun exportCsv(
+        exportScope: suspend TransactionRepository.() -> List<Transaction>
+    ): String = withContext(dispatchers.io) {
+        val transactions = transactionRepository.exportScope()
+        val accountsMap = accountRepository.findAll().associateBy(Account::id)
+        val categoriesMap = categoryRepository.findAll().associateBy(Category::id)
+
+        buildString {
+            append(SazCsvRow.Columns.joinToString(separator = CSV_SEPARATOR))
+            append(NEWLINE)
+            for (trn in transactions) {
+                append(
+                    trn.toSazCsvRow().toCsvString(
+                        accountsMap = accountsMap,
+                        categoriesMap = categoriesMap
+                    )
+                )
+                append(NEWLINE)
+            }
+        }
+    }
+
+    private fun SazCsvRow.toCsvString(
+        accountsMap: Map<AccountId, Account>,
+        categoriesMap: Map<CategoryId, Category>,
+    ): String = csvRow {
+        // Date
+        csvAppend(date?.csvFormat(timeConverter))
+        // Title
+        csvAppend(title?.value)
+        // Category
+        csvAppend(categoriesMap[category]?.name?.value)
+        // Account
+        csvAppend(accountsMap[account]?.name?.value)
+        // Amount
+        csvAppend(amount.value.csvFormat())
+        // Currency
+        csvAppend(currency.code)
+        // Type
+        csvAppend(type.name)
+        // Transfer Amount
+        csvAppend(transferAmount?.value?.csvFormat())
+        // Transfer Currency
+        csvAppend(transferCurrency?.code)
+        // To Account
+        csvAppend(accountsMap[toAccountId]?.name?.value)
+        // Receive Amount
+        csvAppend(receiveAmount?.value?.csvFormat())
+        // Receive Currency
+        csvAppend(receiveCurrency?.code)
+        // Description
+        csvAppend(description?.value)
+        // Due Date
+        csvAppend(dueData?.csvFormat(timeConverter))
+        // ID
+        csvAppend(id.value.toString())
+        // Account Credit Limit (non-null only for credit-card accounts; lets an Saz CSV
+        // round-trip credit cards. Other wallets/older Saz CSVs lack this column.)
+        csvAppend(accountsMap[account]?.creditLimit?.csvFormat())
+        // To Account Credit Limit
+        csvAppend(accountsMap[toAccountId]?.creditLimit?.csvFormat())
+        // Dual-currency card pairing, so a card with two ledgers survives an Saz CSV round-trip.
+        csvAppendCreditGroup(accountsMap[account])
+        csvAppendCreditGroup(accountsMap[toAccountId])
+        // Billing cycle (statement day, due day) for each side.
+        csvAppendCreditCycle(accountsMap[account])
+        csvAppendCreditCycle(accountsMap[toAccountId])
+    }
+
+    private fun CsvRowScope.csvAppendCreditCycle(account: Account?) {
+        csvAppend(account?.creditStatementDay?.toString())
+        csvAppend(account?.creditDueDay?.toString())
+    }
+
+    private fun CsvRowScope.csvAppendCreditGroup(account: Account?) {
+        // Account Credit Group
+        csvAppend(account?.creditCardGroupId?.value?.toString())
+        // Account Credit Limit Shared
+        csvAppend(account?.creditLimitShared?.toString())
+        // Account Credit Exchange Rate
+        csvAppend(account?.creditExchangeRate?.csvFormat())
+    }
+
+    @OptIn(ExperimentalTypeInference::class)
+    private fun csvRow(@BuilderInference build: CsvRowScope.() -> Unit): String {
+        val columns = mutableListOf<String>()
+        val rowScope = object : CsvRowScope {
+            override fun csvAppend(value: String?) {
+                columns.add(value?.escapeCsvString() ?: "")
+            }
+        }
+        rowScope.build()
+        return columns.joinToString(separator = CSV_SEPARATOR)
+    }
+
+    private fun String.escapeCsvString(): String = try {
+        StringEscapeUtils.escapeCsv(this).escapeSpecialChars()
+    } catch (e: Exception) {
+        escapeSpecialChars()
+    }
+
+    private fun String.escapeSpecialChars(): String = replace("\\", "")
+
+    private fun Transaction.toSazCsvRow(): SazCsvRow = when (this) {
+        is Expense -> expenseCsvRow()
+        is Income -> incomeCsvRow()
+        is Transfer -> transferCsvRow()
+    }
+
+    private fun Expense.expenseCsvRow(): SazCsvRow = SazCsvRow(
+        date = time.takeIf
+        { settled },
+        title = title,
+        category = category,
+        account = account,
+        amount = value.amount.toNonNegative(),
+        currency = value.asset,
+        type = TransactionType.EXPENSE,
+        transferAmount = null,
+        transferCurrency = null,
+        toAccountId = null,
+        receiveAmount = null,
+        receiveCurrency = null,
+        description = description,
+        dueData = time.takeIf
+        { !settled },
+        id = id
+    )
+
+    private fun Income.incomeCsvRow(): SazCsvRow = SazCsvRow(
+        date = time.takeIf { settled },
+        title = title,
+        category = category,
+        account = account,
+        amount = value.amount.toNonNegative(),
+        currency = value.asset,
+        type = TransactionType.INCOME,
+        transferAmount = null,
+        transferCurrency = null,
+        toAccountId = null,
+        receiveAmount = null,
+        receiveCurrency = null,
+        description = description,
+        dueData = time.takeIf { !settled },
+        id = id
+    )
+
+    private fun Transfer.transferCsvRow(): SazCsvRow = SazCsvRow(
+        date = time.takeIf { settled },
+        title = title,
+        category = category,
+        account = fromAccount,
+        amount = NonNegativeDouble.unsafe(0.0),
+        currency = fromValue.asset,
+        type = TransactionType.TRANSFER,
+        transferAmount = fromValue.amount,
+        transferCurrency = fromValue.asset,
+        toAccountId = toAccount,
+        receiveAmount = toValue.amount,
+        receiveCurrency = toValue.asset,
+        description = description,
+        dueData = time.takeIf { !settled },
+        id = id
+    )
+
+    private fun Instant.csvFormat(timeConverter: TimeConverter): String {
+        return with(timeConverter) {
+            this@csvFormat.toLocalDateTime()
+        }.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+    }
+
+    private fun Double.csvFormat(): String = DecimalFormat(NUMBER_FORMAT).apply {
+        decimalFormatSymbols = DecimalFormatSymbols.getInstance(Locale.ENGLISH)
+    }.format(this)
+
+    interface CsvRowScope {
+        fun csvAppend(value: String?)
+    }
+
+    companion object {
+        private const val CSV_SEPARATOR = ","
+        private const val NEWLINE = "\n"
+        private const val NUMBER_FORMAT = "#,##0.00"
+    }
+}

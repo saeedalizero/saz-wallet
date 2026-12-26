@@ -1,0 +1,21 @@
+package com.saz.settings
+
+import com.saz.base.legacy.Theme
+import com.saz.data.sync.SyncMode
+
+data class SettingsState(
+    val currencyCode: String,
+    val name: String,
+    val currentTheme: Theme,
+    val lockApp: Boolean,
+    val showNotifications: Boolean,
+    val plannedPaymentReminders: Boolean,
+    val hideCurrentBalance: Boolean,
+    val hideIncome: Boolean,
+    val treatTransfersAsIncomeExpense: Boolean,
+    val creditCardsEnabled: Boolean,
+    val startDateOfMonth: String,
+    val progressState: Boolean,
+    val languageOptionVisible: Boolean,
+    val cloudSyncMode: SyncMode
+)

@@ -1,0 +1,51 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+plugins {
+    // Run with:
+    // ./gradlew detekt // Simple report in the console
+    // ./gradlew detektFormat // To check with enabled auto-correction
+    id("saz.detekt")
+    id("com.jraska.module.graph.assertion")
+
+    alias(libs.plugins.gradleWrapperUpgrade)
+
+    alias(libs.plugins.koverPlugin)
+}
+
+subprojects {
+    // Pin the test JVM's timezone and locale so unit tests are deterministic across machines.
+    // CI runners use UTC; without this, timezone/locale-sensitive tests (e.g. time conversions,
+    // number/date formatting) pass on a developer's local zone but fail on CI, or vice-versa.
+    tasks.withType<Test>().configureEach {
+        systemProperty("user.timezone", "UTC")
+        systemProperty("user.language", "en")
+        systemProperty("user.country", "US")
+    }
+
+    apply(plugin = "org.jetbrains.kotlinx.kover")
+    kover {
+        reports {
+            filters {
+                excludes {
+                    classes(
+                        "*Activity",
+                        "*Activity\$*",
+                        "*.BuildConfig",
+                        "dagger.hilt.*",
+                        "hilt_aggregated_deps.*",
+                        "*.Hilt_*"
+                    )
+                    annotatedBy("@Composable")
+                }
+            }
+        }
+    }
+}
+
+wrapperUpgrade {
+    gradle {
+        create("sazWallet") {
+            repo.set("saeedalizero/saz-wallet")
+            baseBranch.set("main")
+        }
+    }
+}

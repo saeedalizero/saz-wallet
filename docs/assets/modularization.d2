@@ -1,0 +1,67 @@
+saz-res: ":saz-resources" {
+  "Shared resources"
+  "strings and drawables"
+}
+saz-base: ":saz-base" {
+  "Code shared everywhere"
+}
+saz-data: ":saz-data" {
+  "Data Layer" {
+    style {
+      fill: blue
+      font-color: white
+    }
+  }
+  "CRUD: Repositories & DataSources"
+}
+saz-domain: ":saz-domain" {
+  "Domain Layer" {
+    style {
+      fill: blue
+      font-color: white
+    }
+  }
+  "Business logic & rules"
+}
+saz-common-ui: ":saz-common-ui" {
+  "UI components bundled with domain logic"
+}
+saz-nav: ":saz-navigation" {
+  "Screen destinations"
+  "Navigation logic"
+}
+saz-design: ":saz-design" {
+  "SAZ's design system"
+}
+screens: ":screen/feature" {
+  "UI Layer" {
+    style {
+      fill: blue
+      font-color: white
+    }
+  }
+  ":screen-home"
+  ":feature-google-drive"
+  ":screen-abc"
+  ":feature-xyz"
+}
+app: ":app" {
+  "App monolith shipped to the PlayStore"
+  "Wires the implementation of all screens"
+}
+
+saz-data -> saz-base
+saz-domain -> saz-data
+saz-domain -> saz-base
+
+saz-design -> saz-res
+saz-nav -> saz-domain
+saz-nav -> saz-design
+
+saz-common-ui -> saz-nav
+
+screens -> saz-common-ui
+screens -> saz-nav
+screens -> saz-res
+
+app -> screens

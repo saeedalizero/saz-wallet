@@ -1,0 +1,138 @@
+package com.saz.domain.usecase.csv
+
+import arrow.core.Some
+import com.saz.base.TestDispatchersProvider
+import com.saz.base.time.impl.TestTimeConverter
+import com.saz.data.file.FileSystem
+import com.saz.data.model.Transaction
+import com.saz.data.model.getFromAccount
+import com.saz.data.model.getToAccount
+import com.saz.data.model.testing.account
+import com.saz.data.model.testing.category
+import com.saz.data.model.testing.transaction
+import com.saz.data.repository.AccountRepository
+import com.saz.data.repository.CategoryRepository
+import com.saz.data.repository.TransactionRepository
+import io.kotest.matchers.shouldBe
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.int
+import io.kotest.property.arbitrary.list
+import io.kotest.property.arbitrary.next
+import io.kotest.property.checkAll
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Before
+import org.junit.Test
+
+class ExportCsvUseCasePropertyTest {
+
+    private val accountRepository = mockk<AccountRepository>()
+    private val categoryRepository = mockk<CategoryRepository>(relaxed = true)
+    private val transactionRepository = mockk<TransactionRepository>()
+    private val fileSystem = mockk<FileSystem>()
+    private val timeConverter = TestTimeConverter()
+
+    private lateinit var useCase: ExportCsvUseCase
+
+    @Before
+    fun setup() {
+        useCase = ExportCsvUseCase(
+            accountRepository = accountRepository,
+            categoryRepository = categoryRepository,
+            transactionRepository = transactionRepository,
+            dispatchers = TestDispatchersProvider,
+            fileSystem = fileSystem,
+            timeConverter = timeConverter
+        )
+    }
+
+    @Test
+    fun `property - num of row and columns matches the format`() = runTest {
+        checkAll(Arb.list(Arb.transaction())) { trns ->
+            // given
+            val accounts = trns.flatMap {
+                listOfNotNull(it.getFromAccount(), it.getToAccount())
+            }.map {
+                Arb.account(accountId = Some(it)).next()
+            }
+            coEvery { accountRepository.findAll() } returns accounts
+            val categories = trns
+                .mapNotNull(Transaction::category)
+                .map {
+                    Arb.category(categoryId = Some(it)).next()
+                }.run {
+                    if (isNotEmpty()) {
+                        drop(Arb.int(indices).bind()).shuffled()
+                    } else {
+                        this
+                    }
+                }
+            coEvery { categoryRepository.findAll() } returns categories
+
+            // when
+            val csv = useCase.exportCsv { trns }
+
+            // then
+            val rows = ReadCsvUseCase().readCsv(csv)
+            rows.size shouldBe trns.size + 1 // +1 for the header
+            rows.forEach { row ->
+                // Matches the expected # of columns
+                val hasExpectedNumOfColumns = row.size == SazCsvRow.Columns.size
+                if (!hasExpectedNumOfColumns) {
+                    println("(${row.size} cols) $row")
+                }
+                hasExpectedNumOfColumns shouldBe true
+            }
+        }
+    }
+
+    @Test
+    fun `credit card account exports its credit limit column`() = runTest {
+        // given - a single transaction whose account(s) are credit cards (non-null creditLimit)
+        val trn = Arb.transaction().next()
+        val cards = listOfNotNull(trn.getFromAccount(), trn.getToAccount()).map {
+            Arb.account(accountId = Some(it)).next().copy(creditLimit = 500.0)
+        }
+        coEvery { accountRepository.findAll() } returns cards
+        coEvery { categoryRepository.findAll() } returns emptyList()
+
+        // when
+        val csv = useCase.exportCsv { listOf(trn) }
+
+        // then - the trailing "Account Credit Limit" column carries the limit
+        val rows = ReadCsvUseCase().readCsv(csv)
+        val header = rows.first()
+        val dataRow = rows[1]
+        val limitIdx = header.indexOf("Account Credit Limit")
+        limitIdx shouldBe SazCsvRow.Columns.indexOf("Account Credit Limit")
+        dataRow[limitIdx].replace(",", "").toDouble() shouldBe 500.0
+    }
+
+    @Test
+    fun `dual-currency card account exports its pairing columns`() = runTest {
+        // given - a transaction whose source account is a shared-limit dual-currency card
+        val trn = Arb.transaction().next()
+        val fromId = trn.getFromAccount()
+        val card = Arb.account(accountId = Some(fromId)).next().copy(
+            creditLimit = 500.0,
+            creditCardGroupId = fromId,
+            creditLimitShared = true,
+            creditExchangeRate = 120.5,
+        )
+        val others = listOfNotNull(trn.getToAccount()).map { Arb.account(accountId = Some(it)).next() }
+        coEvery { accountRepository.findAll() } returns listOf(card) + others
+        coEvery { categoryRepository.findAll() } returns emptyList()
+
+        // when
+        val csv = useCase.exportCsv { listOf(trn) }
+
+        // then
+        val rows = ReadCsvUseCase().readCsv(csv)
+        val header = rows.first()
+        val dataRow = rows[1]
+        dataRow[header.indexOf("Account Credit Group")] shouldBe fromId.value.toString()
+        dataRow[header.indexOf("Account Credit Limit Shared")] shouldBe "true"
+        dataRow[header.indexOf("Account Credit Exchange Rate")].replace(",", "").toDouble() shouldBe 120.5
+    }
+}

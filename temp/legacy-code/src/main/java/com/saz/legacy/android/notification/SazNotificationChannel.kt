@@ -1,0 +1,53 @@
+package com.saz.wallet.android.notification
+
+import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
+import com.saz.ui.R
+
+enum class SazNotificationChannel(
+    val channelId: String,
+    val channelName: String,
+    val description: String,
+    val importance: Int = NotificationManager.IMPORTANCE_MAX,
+    val bypassDnd: Boolean = true
+) {
+    TRANSACTION_REMINDER(
+        channelId = "transaction_reminder",
+        channelName = "Transaction reminder",
+        description = "Reminding you to record your transactions on a daily basis.",
+        importance = NotificationManager.IMPORTANCE_HIGH,
+        bypassDnd = false
+    ),
+
+    PLANNED_PAYMENT_DUE(
+        channelId = "planned_payment_due",
+        channelName = "Planned payments",
+        description = "Reminders for planned payments that are due today or overdue.",
+        importance = NotificationManager.IMPORTANCE_DEFAULT,
+        bypassDnd = false
+    );
+
+    @SuppressLint("WrongConstant")
+    @RequiresApi(Build.VERSION_CODES.O)
+    fun create(context: Context): NotificationChannel {
+        // Create the NotificationChannel, but only on API 26+ because
+        // the NotificationChannel class is new and not in the support library
+        val colorPurple = ContextCompat.getColor(context, R.color.green)
+        val channel = NotificationChannel(
+            channelId,
+            channelName,
+            importance
+        )
+        channel.description = description
+        channel.lightColor = colorPurple
+        channel.enableLights(true)
+        channel.enableVibration(true)
+        channel.setBypassDnd(false)
+        return channel
+    }
+}

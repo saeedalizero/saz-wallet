@@ -1,0 +1,107 @@
+package com.saz.wallet.ui.theme.components
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.saz.design.l0_system.UI
+import com.saz.legacy.SazWalletComponentPreview
+import com.saz.ui.R
+import com.saz.wallet.ui.theme.Green
+
+/** Native Material 3 [OutlinedButton] (pill). `solidBackground` fills with the M3 surface. */
+@Composable
+fun SazOutlinedButton(
+    modifier: Modifier = Modifier,
+    text: String,
+    @DrawableRes iconStart: Int?,
+    solidBackground: Boolean = false,
+    minWidth: Dp = Dp.Unspecified,
+    minHeight: Dp = Dp.Unspecified,
+    iconTint: Color = UI.colors.pureInverse,
+    borderColor: Color = MaterialTheme.colorScheme.outline,
+    textColor: Color = UI.colors.pureInverse,
+    padding: Dp = 12.dp,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.defaultMinSize(minWidth = minWidth, minHeight = minHeight),
+        shapes = ButtonDefaults.shapes(),
+        border = BorderStroke(1.dp, borderColor),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (solidBackground) MaterialTheme.colorScheme.surface else Color.Transparent,
+            contentColor = textColor,
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = padding),
+    ) {
+        if (iconStart != null) {
+            SazIcon(icon = iconStart, tint = if (enabled) iconTint else iconTint.copy(alpha = DisabledAlpha))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text = text)
+    }
+}
+
+private const val DisabledAlpha = 0.38f
+
+@Composable
+fun SazOutlinedButtonFillMaxWidth(
+    modifier: Modifier = Modifier,
+    text: String,
+    @DrawableRes iconStart: Int?,
+    solidBackground: Boolean = false,
+    iconTint: Color = UI.colors.pureInverse,
+    borderColor: Color = MaterialTheme.colorScheme.outline,
+    textColor: Color = UI.colors.pureInverse,
+    padding: Dp = 16.dp,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shapes = ButtonDefaults.shapes(),
+        border = BorderStroke(1.dp, borderColor),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (solidBackground) MaterialTheme.colorScheme.surface else Color.Transparent,
+            contentColor = textColor,
+        ),
+        contentPadding = PaddingValues(vertical = padding),
+    ) {
+        if (iconStart != null) {
+            SazIcon(icon = iconStart, tint = iconTint)
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text = text)
+    }
+}
+
+@Preview
+@Composable
+private fun Preview_FillMaxWidth() {
+    SazWalletComponentPreview {
+        SazOutlinedButtonFillMaxWidth(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            text = "Import backup file",
+            iconStart = R.drawable.ic_export_csv,
+            textColor = Green,
+            iconTint = Green,
+        ) {}
+    }
+}

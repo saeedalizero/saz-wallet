@@ -1,0 +1,125 @@
+package com.saz.accounts
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.saz.design.l0_system.UI
+import com.saz.ui.R
+import com.saz.wallet.ui.theme.wallet.AmountCurrencyB1
+
+@Composable
+fun IncomeExpensesRow(
+    income: Double,
+    expenses: Double,
+    currency: String,
+    modifier: Modifier = Modifier,
+    textColor: Color = Color.Unspecified,
+    dividerColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    incomeLabel: String = stringResource(R.string.income_uppercase),
+    expensesLabel: String = stringResource(R.string.expenses_uppercase),
+    center: Boolean = true,
+    dividerSpacer: Dp? = null,
+) {
+    // M3 semantic roles: income reads as tertiary (positive), expenses as error (negative).
+    // A caller may still force a single uniform color via `textColor`.
+    val incomeColor = textColor.takeOrElse { MaterialTheme.colorScheme.tertiary }
+    val expensesColor = textColor.takeOrElse { MaterialTheme.colorScheme.error }
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (center) {
+            Spacer(Modifier.weight(1f))
+        }
+
+        LabelAmountColumn(
+            textColor = incomeColor,
+            label = incomeLabel,
+            amount = income,
+            currency = currency,
+            center = center
+        )
+
+        if (center) {
+            Spacer(Modifier.weight(1f))
+        }
+
+        if (dividerSpacer != null) {
+            Spacer(modifier = Modifier.width(dividerSpacer))
+        }
+
+        // Divider
+        Spacer(
+            modifier = Modifier
+                .width(1.dp)
+                .height(48.dp)
+                .background(dividerColor, UI.shapes.rFull)
+        )
+
+        if (center) {
+            Spacer(Modifier.weight(1f))
+        }
+
+        if (dividerSpacer != null) {
+            Spacer(modifier = Modifier.width(dividerSpacer))
+        }
+
+        LabelAmountColumn(
+            textColor = expensesColor,
+            label = expensesLabel,
+            amount = expenses,
+            currency = currency,
+            center = center
+        )
+
+        if (center) {
+            Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun LabelAmountColumn(
+    label: String,
+    amount: Double,
+    currency: String,
+    textColor: Color,
+    center: Boolean
+) {
+    Column(
+        horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AmountCurrencyB1(
+                textColor = textColor,
+                amount = amount,
+                currency = currency
+            )
+        }
+    }
+}

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: the SAZ Wallet wallet silhouette (card + billfold with a clasp cut-out). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="52"
+        android:scaleX="1.6"
+        android:scaleY="1.6">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46,28 h18 a6,6 0 0 1 6,6 v6 h-30 v-6 a6,6 0 0 1 6,-6 z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M35,42 h38 a11,11 0 0 1 11,11 v12 a11,11 0 0 1 -11,11 h-38 a11,11 0 0 1 -11,-11 v-12 a11,11 0 0 1 11,-11 z M72,59 m-3.8,0 a3.8,3.8 0 1,0 7.6,0 a3.8,3.8 0 1,0 -7.6,0 z" />
+    </group>
+</vector>

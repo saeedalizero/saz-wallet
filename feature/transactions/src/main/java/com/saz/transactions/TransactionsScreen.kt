@@ -1,0 +1,974 @@
+package com.saz.transactions
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.saz.base.legacy.Theme
+import com.saz.base.legacy.Transaction
+import com.saz.base.legacy.TransactionHistoryItem
+import com.saz.base.legacy.stringRes
+import com.saz.base.model.TransactionType
+import com.saz.data.model.Category
+import com.saz.design.api.LocalTimeConverter
+import com.saz.design.api.LocalTimeFormatter
+import com.saz.design.api.LocalTimeProvider
+import com.saz.design.l0_system.UI
+import com.saz.design.l0_system.style
+import com.saz.design.utils.thenIf
+import com.saz.legacy.Constants
+import com.saz.legacy.SazWalletPreview
+import com.saz.legacy.data.AppBaseData
+import com.saz.legacy.data.LegacyDueSection
+import com.saz.legacy.data.model.Month
+import com.saz.legacy.data.model.TimePeriod
+import com.saz.legacy.datamodel.Account
+import com.saz.legacy.legacy.ui.theme.components.ItemAvatar
+import com.saz.legacy.sazWalletCtx
+import com.saz.legacy.ui.component.IncomeExpensesCards
+import com.saz.legacy.ui.component.ItemStatisticToolbar
+import com.saz.legacy.ui.component.transaction.transactions
+import com.saz.legacy.utils.balancePrefix
+import com.saz.legacy.utils.clickableNoIndication
+import com.saz.legacy.utils.horizontalSwipeListener
+import com.saz.legacy.utils.rememberInteractionSource
+import com.saz.legacy.utils.rememberSwipeListenerState
+import com.saz.legacy.utils.setStatusBarDarkTextCompat
+import com.saz.navigation.EditTransactionScreen
+import com.saz.navigation.PieChartStatisticScreen
+import com.saz.navigation.SazPreview
+import com.saz.navigation.TransactionsScreen
+import com.saz.navigation.navigation
+import com.saz.navigation.screenScopedViewModel
+import com.saz.ui.R
+import com.saz.ui.rememberScrollPositionListState
+import com.saz.wallet.domain.pure.data.IncomeExpensePair
+import com.saz.wallet.ui.theme.GreenDark
+import com.saz.wallet.ui.theme.components.BalanceRow
+import com.saz.wallet.ui.theme.components.BalanceRowMedium
+import com.saz.wallet.ui.theme.modal.ChoosePeriodModal
+import com.saz.wallet.ui.theme.modal.ChoosePeriodModalData
+import com.saz.wallet.ui.theme.modal.DeleteConfirmationModal
+import com.saz.wallet.ui.theme.modal.DeleteModal
+import com.saz.wallet.ui.theme.modal.edit.AccountModal
+import com.saz.wallet.ui.theme.modal.edit.AccountModalData
+import com.saz.wallet.ui.theme.modal.edit.CategoryModal
+import com.saz.wallet.ui.theme.modal.edit.CategoryModalData
+import com.saz.wallet.ui.theme.toComposeColor
+import com.saz.wallet.ui.theme.wallet.PeriodSelector
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import java.math.BigDecimal
+import java.util.UUID
+
+@Composable
+fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
+    val viewModel: TransactionsViewModel = screenScopedViewModel()
+
+    val sazContext = sazWalletCtx()
+    val nav = navigation()
+    val uiState = viewModel.uiState()
+
+    val view = LocalView.current
+    // Resolved from the active colour scheme, so AUTO and AMOLED pick the right icon contrast.
+    val lightSurface by rememberUpdatedState(UI.colors.isLight)
+    LaunchedEffect(Unit) {
+        viewModel.start(screen)
+
+        nav.onBackPressed[screen] = {
+            setStatusBarDarkTextCompat(
+                view = view,
+                darkText = lightSurface
+            )
+            false
+        }
+    }
+
+    UI(
+        screen = screen,
+        period = uiState.period,
+        baseCurrency = uiState.baseCurrency,
+        currency = uiState.currency,
+
+        categories = uiState.categories,
+        accounts = uiState.accounts,
+
+        account = uiState.account,
+        category = uiState.category,
+
+        balance = uiState.balance,
+        balanceBaseCurrency = uiState.balanceBaseCurrency,
+        income = uiState.income,
+        expenses = uiState.expenses,
+
+        initWithTransactions = uiState.initWithTransactions,
+        treatTransfersAsIncomeExpense = uiState.treatTransfersAsIncomeExpense,
+
+        history = uiState.history,
+        shouldShowAccountSpecificColorInTransactions = uiState.showAccountColorsInTransactions,
+
+        upcoming = uiState.upcoming,
+        upcomingExpanded = uiState.upcomingExpanded,
+        setUpcomingExpanded = {
+            viewModel.onEvent(TransactionsEvent.SetUpcomingExpanded(it))
+        },
+        upcomingIncome = uiState.upcomingIncome,
+        upcomingExpenses = uiState.upcomingExpenses,
+
+        overdue = uiState.overdue,
+        overdueExpanded = uiState.overdueExpanded,
+        setOverdueExpanded = {
+            viewModel.onEvent(TransactionsEvent.SetOverdueExpanded(it))
+        },
+        overdueIncome = uiState.overdueIncome,
+        overdueExpenses = uiState.overdueExpenses,
+
+        onSetPeriod = {
+            viewModel.onEvent(
+                TransactionsEvent.SetPeriod(
+                    screen = screen,
+                    period = it
+                )
+            )
+        },
+        onNextMonth = {
+            viewModel.onEvent(TransactionsEvent.NextMonth(screen))
+        },
+        onPreviousMonth = {
+            viewModel.onEvent(TransactionsEvent.PreviousMonth(screen))
+        },
+        onDelete = {
+            viewModel.onEvent(TransactionsEvent.Delete(screen))
+        },
+        onEditCategory = {
+            viewModel.onEvent(TransactionsEvent.EditCategory(it))
+        },
+        onEditAccount = { acc, newBalance ->
+            viewModel.onEvent(TransactionsEvent.EditAccount(screen, acc, newBalance))
+        },
+        onPayOrGet = { transaction ->
+            viewModel.onEvent(TransactionsEvent.PayOrGet(screen, transaction))
+        },
+        onSkipTransaction = { transaction ->
+            viewModel.onEvent(TransactionsEvent.SkipTransaction(screen, transaction))
+        },
+        onSkipAllTransactions = { transactions ->
+            viewModel.onEvent(TransactionsEvent.SkipTransactions(screen, transactions))
+        },
+        updateAccountNameConfirmation = {
+            viewModel.onEvent(TransactionsEvent.UpdateAccountDeletionState(it))
+        },
+        enableDeletionButton = uiState.enableDeletionButton,
+        skipAllModalVisible = uiState.skipAllModalVisible,
+        onSkipAllModalVisible = {
+            viewModel.onEvent(TransactionsEvent.SetSkipAllModalVisible(it))
+        },
+        deleteModal1Visible = uiState.deleteModal1Visible,
+        onDeleteModal1Visible = {
+            viewModel.onEvent(TransactionsEvent.OnDeleteModal1Visible(it))
+        },
+        onChoosePeriodModal = {
+            viewModel.onEvent(TransactionsEvent.OnChoosePeriodModalData(it))
+        },
+        choosePeriodModal = uiState.choosePeriodModal
+    )
+}
+
+@Suppress("LongMethod", "LongParameterList")
+@Composable
+private fun BoxWithConstraintsScope.UI(
+    screen: TransactionsScreen,
+    period: TimePeriod,
+    baseCurrency: String,
+    currency: String,
+    skipAllModalVisible: Boolean,
+    onSkipAllModalVisible: (Boolean) -> Unit,
+
+    account: Account?,
+    category: Category?,
+
+    updateAccountNameConfirmation: (String) -> Unit,
+    enableDeletionButton: Boolean,
+
+    categories: ImmutableList<Category>,
+    accounts: ImmutableList<Account>,
+
+    balance: Double,
+    balanceBaseCurrency: Double?,
+    income: Double,
+    expenses: Double,
+    choosePeriodModal: ChoosePeriodModalData?,
+
+    history: ImmutableList<TransactionHistoryItem>,
+    shouldShowAccountSpecificColorInTransactions: Boolean,
+
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onSetPeriod: (TimePeriod) -> Unit,
+    onEditAccount: (Account, Double) -> Unit,
+    onEditCategory: (Category) -> Unit,
+    onDelete: () -> Unit,
+    deleteModal1Visible: Boolean,
+    onDeleteModal1Visible: (Boolean) -> Unit,
+
+    initWithTransactions: Boolean = false,
+    treatTransfersAsIncomeExpense: Boolean = false,
+    upcomingExpanded: Boolean = true,
+    setUpcomingExpanded: (Boolean) -> Unit = {},
+    upcomingIncome: Double = 0.0,
+    upcomingExpenses: Double = 0.0,
+    upcoming: ImmutableList<Transaction> = persistentListOf(),
+
+    overdueExpanded: Boolean = true,
+    setOverdueExpanded: (Boolean) -> Unit = {},
+    overdueIncome: Double = 0.0,
+    overdueExpenses: Double = 0.0,
+    overdue: ImmutableList<Transaction> = persistentListOf(),
+
+    onPayOrGet: (Transaction) -> Unit = {},
+    onSkipTransaction: (Transaction) -> Unit = {},
+    onSkipAllTransactions: (List<Transaction>) -> Unit = {},
+    onChoosePeriodModal: (ChoosePeriodModalData?) -> Unit,
+) {
+    val sazContext = sazWalletCtx()
+    val fallbackItemColor = MaterialTheme.colorScheme.primary
+    val itemColor = (account?.color ?: category?.color?.value)?.toComposeColor() ?: fallbackItemColor
+
+    var categoryModalData: CategoryModalData? by remember { mutableStateOf(null) }
+    var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
+
+    val swipeListenerState = rememberSwipeListenerState()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+            .thenIf(!initWithTransactions) {
+                horizontalSwipeListener(
+                    sensitivity = 150,
+                    state = swipeListenerState,
+                    onSwipeLeft = {
+                        onNextMonth()
+                    },
+                    onSwipeRight = {
+                        onPreviousMonth()
+                    }
+                )
+            }
+    ) {
+        val listState = rememberScrollPositionListState(
+            key = "item_stats_lazy_column"
+        )
+        val density = LocalDensity.current
+
+        val timeProvider = LocalTimeProvider.current
+        val timeConverter = LocalTimeConverter.current
+        val timeFormatter = LocalTimeFormatter.current
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(top = 8.dp)
+                .testTag("item_stats_lazy_column"),
+            state = listState,
+        ) {
+            item {
+                Header(
+                    screen = screen,
+                    history = history,
+                    income = income,
+                    expenses = expenses,
+                    currency = currency,
+                    baseCurrency = baseCurrency,
+                    itemColor = itemColor,
+                    account = account,
+                    category = category,
+                    balance = balance,
+                    balanceBaseCurrency = balanceBaseCurrency,
+                    treatTransfersAsIncomeExpense = treatTransfersAsIncomeExpense,
+
+                    onDelete = {
+                        onDeleteModal1Visible(true)
+                    },
+                    onEdit = {
+                        when {
+                            account != null -> {
+                                accountModalData = AccountModalData(
+                                    account = account,
+                                    baseCurrency = currency,
+                                    balance = balance,
+                                    autoFocusKeyboard = false
+                                )
+                            }
+
+                            category != null -> {
+                                categoryModalData = CategoryModalData(
+                                    category = category,
+                                    autoFocusKeyboard = false
+                                )
+                            }
+                        }
+                    },
+
+                    onBalanceClick = {
+                        when {
+                            account != null -> {
+                                accountModalData = AccountModalData(
+                                    account = account,
+                                    baseCurrency = currency,
+                                    balance = balance,
+                                    adjustBalanceMode = true,
+                                    autoFocusKeyboard = false
+                                )
+                            }
+                        }
+                    },
+                    showCategoryModal = {
+                        categoryModalData = CategoryModalData(
+                            category = category,
+                            autoFocusKeyboard = false
+                        )
+                    },
+                    showAccountModal = {
+                        accountModalData = AccountModalData(
+                            account = account,
+                            baseCurrency = currency,
+                            balance = balance,
+                            adjustBalanceMode = false,
+                            autoFocusKeyboard = false
+                        )
+                    }
+                )
+            }
+
+            choosePeriodModal(
+                period = period,
+                initWithTransactions = initWithTransactions,
+                onPreviousMonth = onPreviousMonth,
+                onNextMonth = onNextMonth,
+                onChoosePeriodModal = onChoosePeriodModal
+            )
+
+            transactions(
+                baseData = AppBaseData(
+                    baseCurrency,
+                    accounts,
+                    categories
+                ),
+                upcoming = LegacyDueSection(
+                    trns = upcoming,
+                    stats = IncomeExpensePair(
+                        income = upcomingIncome.toBigDecimal(),
+                        expense = upcomingExpenses.toBigDecimal()
+                    ),
+                    expanded = upcomingExpanded
+                ),
+                setUpcomingExpanded = setUpcomingExpanded,
+
+                overdue = LegacyDueSection(
+                    trns = overdue,
+                    stats = IncomeExpensePair(
+                        income = overdueIncome.toBigDecimal(),
+                        expense = overdueExpenses.toBigDecimal()
+                    ),
+                    expanded = overdueExpanded
+                ),
+                setOverdueExpanded = setOverdueExpanded,
+
+                history = history,
+                lastItemSpacer = with(density) {
+                    (sazContext.screenHeight * 0.7f).toDp()
+                },
+
+                onPayOrGet = onPayOrGet,
+                onSkipTransaction = onSkipTransaction,
+                onSkipAllTransactions = {
+                    onSkipAllModalVisible(true)
+                },
+                emptyStateTitle = stringRes(R.string.no_transactions),
+                emptyStateText = stringRes(
+                    R.string.no_transactions_for_period,
+                    period.toDisplayLong(
+                        startDateOfMonth = sazContext.startDayOfMonth,
+                        timeProvider = timeProvider,
+                        timeConverter = timeConverter,
+                        timeFormatter = timeFormatter,
+                    )
+                ),
+                shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions
+            )
+        }
+    }
+
+    DeleteModals(
+        account = account,
+        category = category,
+        updateAccountNameConfirmation = updateAccountNameConfirmation,
+        enableDeletionButton = enableDeletionButton,
+        onDelete = onDelete,
+        skipAllModalVisible = skipAllModalVisible,
+        onSkipAllModalVisible = {
+            onSkipAllModalVisible(it)
+        },
+        onSkipAllTransactions = onSkipAllTransactions,
+        deleteModal1Visible = deleteModal1Visible,
+        setDeleteModal1Visible = onDeleteModal1Visible
+    )
+
+    CategoryModal(
+        modal = categoryModalData,
+        onCreateCategory = { },
+        onEditCategory = onEditCategory,
+        dismiss = {
+            categoryModalData = null
+        }
+    )
+
+    AccountModal(
+        modal = accountModalData,
+        onCreateAccount = { },
+        onEditAccount = onEditAccount,
+        dismiss = {
+            accountModalData = null
+        }
+    )
+
+    ChoosePeriodModal(
+        modal = choosePeriodModal,
+        dismiss = {
+            onChoosePeriodModal(null)
+        }
+    ) {
+        onSetPeriod(it)
+    }
+}
+
+private fun LazyListScope.choosePeriodModal(
+    period: TimePeriod,
+    initWithTransactions: Boolean,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onChoosePeriodModal: (ChoosePeriodModalData?) -> Unit,
+) {
+    item {
+        // Rounded corners top effect
+        Box {
+            Spacer(
+                Modifier
+                    .height(32.dp)
+                    .fillMaxWidth()
+            )
+
+            PeriodSelector(
+                modifier = Modifier.padding(top = 16.dp),
+                period = period,
+                onPreviousMonth = { if (!initWithTransactions) onPreviousMonth() },
+                onNextMonth = { if (!initWithTransactions) onNextMonth() },
+                onShowChoosePeriodModal = {
+                    if (!initWithTransactions) {
+                        onChoosePeriodModal(
+                            ChoosePeriodModalData(
+                                period = period
+                            )
+                        )
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun BoxWithConstraintsScope.DeleteModals(
+    deleteModal1Visible: Boolean,
+    setDeleteModal1Visible: (Boolean) -> Unit,
+    account: Account?,
+    category: Category?,
+    updateAccountNameConfirmation: (String) -> Unit,
+    enableDeletionButton: Boolean,
+    onDelete: () -> Unit,
+    skipAllModalVisible: Boolean,
+    onSkipAllModalVisible: (Boolean) -> Unit,
+    onSkipAllTransactions: (List<Transaction>) -> Unit,
+    overdue: ImmutableList<Transaction> = persistentListOf(),
+) {
+    var deleteModal3Visible by remember { mutableStateOf(false) }
+
+    DeleteModal(
+        visible = deleteModal1Visible,
+        title = stringResource(R.string.confirm_deletion),
+        description = if (account != null) {
+            stringResource(
+                if (account.creditCardGroupId != null) {
+                    R.string.credit_group_delete_warning
+                } else {
+                    R.string.account_confirm_deletion_description
+                }
+            )
+        } else {
+            stringResource(R.string.category_confirm_deletion_description)
+        },
+        dismiss = {
+            setDeleteModal1Visible(false)
+        }
+    ) {
+        deleteModal3Visible = true
+    }
+
+    DeleteConfirmationModal(
+        visible = deleteModal3Visible,
+        title = stringResource(id = R.string.confirm_deletion),
+        description = if (account != null) {
+            stringResource(
+                id = R.string.account_confirm_deletion_type_account_name,
+                account.name
+            )
+        } else {
+            stringResource(R.string.please_type_category_name, category?.name?.value ?: "")
+        },
+        hint = if (account != null) stringResource(id = R.string.account_name) else "Category name",
+        onAccountNameChange = updateAccountNameConfirmation,
+        enableDeletionButton = enableDeletionButton,
+        dismiss = {
+            updateAccountNameConfirmation("")
+            deleteModal3Visible = false
+            setDeleteModal1Visible(false)
+        }
+    ) {
+        onDelete()
+        updateAccountNameConfirmation("")
+        setDeleteModal1Visible(false)
+    }
+
+    DeleteModal(
+        visible = skipAllModalVisible,
+        title = stringResource(R.string.confirm_skip_all),
+        description = stringResource(R.string.confirm_skip_all_description),
+        dismiss = {
+            onSkipAllModalVisible(false)
+        }
+    ) {
+        onSkipAllTransactions(overdue)
+        onSkipAllModalVisible(false)
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun Header(
+    screen: TransactionsScreen,
+    history: ImmutableList<TransactionHistoryItem>,
+    currency: String,
+    baseCurrency: String,
+    itemColor: Color,
+    account: Account?,
+    category: Category?,
+    balance: Double,
+    balanceBaseCurrency: Double?,
+    income: Double,
+    expenses: Double,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+
+    onBalanceClick: () -> Unit,
+    showCategoryModal: () -> Unit,
+    showAccountModal: () -> Unit,
+    treatTransfersAsIncomeExpense: Boolean = false,
+) {
+    // Theme surface + on-surface text; the item's colour lives on its avatar only.
+    val contrastColor = MaterialTheme.colorScheme.onSurface
+    setStatusBarDarkTextCompat(darkText = MaterialTheme.colorScheme.surface.luminance() > HalfLuminance)
+
+    Column {
+        Spacer(Modifier.height(8.dp))
+
+        val hideEditAndDeleteButtonForAccountTransfer =
+            screen.transactions.none { it.type == TransactionType.TRANSFER }
+
+        ItemStatisticToolbar(
+            onEdit = onEdit,
+            onDelete = onDelete,
+            showEditButton = hideEditAndDeleteButtonForAccountTransfer,
+            showDeleteButton = hideEditAndDeleteButtonForAccountTransfer,
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        Item(
+            contrastColor = contrastColor,
+            itemColor = itemColor,
+            account = account,
+            category = category,
+            showAccountModal = showAccountModal,
+            showCategoryModal = showCategoryModal
+        )
+
+        BalanceRow(
+            modifier = Modifier
+                .padding(start = 32.dp)
+                .testTag("balance")
+                .clickableNoIndication(rememberInteractionSource()) {
+                    onBalanceClick()
+                },
+            textColor = contrastColor,
+            currency = currency,
+            balance = balance,
+            balanceAmountPrefix = if (category != null) {
+                balancePrefix(
+                    income = income,
+                    expenses = expenses
+                )
+            } else {
+                null
+            }
+        )
+
+        if (currency != baseCurrency && balanceBaseCurrency != null) {
+            BalanceRowMedium(
+                modifier = Modifier
+                    .padding(start = 32.dp)
+                    .clickableNoIndication(rememberInteractionSource()) {
+                        onBalanceClick()
+                    },
+                textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                currency = baseCurrency,
+                balance = balanceBaseCurrency,
+                balanceAmountPrefix = if (category != null) {
+                    balancePrefix(
+                        income = income,
+                        expenses = expenses
+                    )
+                } else {
+                    null
+                }
+            )
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        val nav = navigation()
+        IncomeExpensesCards(
+            history = history,
+            currency = currency,
+            income = income,
+            expenses = expenses,
+
+            hasAddButtons = true,
+
+            itemColor = itemColor,
+            incomeHeaderCardClicked = {
+                if (account != null) {
+                    nav.navigateTo(
+                        PieChartStatisticScreen(
+                            type = TransactionType.INCOME,
+                            accountList = persistentListOf(account.id),
+                            filterExcluded = false,
+                            treatTransfersAsIncomeExpense = treatTransfersAsIncomeExpense
+                        )
+                    )
+                }
+            },
+            expenseHeaderCardClicked = {
+                if (account != null) {
+                    nav.navigateTo(
+                        PieChartStatisticScreen(
+                            type = TransactionType.EXPENSE,
+                            accountList = persistentListOf(account.id),
+                            filterExcluded = false,
+                            treatTransfersAsIncomeExpense = treatTransfersAsIncomeExpense
+                        )
+                    )
+                }
+            }
+        ) { trnType ->
+            nav.navigateTo(
+                EditTransactionScreen(
+                    initialTransactionId = null,
+                    type = trnType,
+                    accountId = account?.id,
+                    categoryId = category?.id?.value
+                )
+            )
+        }
+
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun Item(
+    contrastColor: Color,
+    itemColor: Color,
+    account: Account?,
+    category: Category?,
+
+    showCategoryModal: () -> Unit,
+    showAccountModal: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .padding(start = 24.dp, bottom = 8.dp)
+            .clickableNoIndication(rememberInteractionSource()) {
+                when {
+                    account != null -> {
+                        showAccountModal()
+                    }
+
+                    category != null -> {
+                        showCategoryModal()
+                    }
+                }
+            },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        when {
+            account != null -> {
+                ItemAvatar(
+                    iconName = account.icon,
+                    defaultIcon = R.drawable.ic_custom_account_s,
+                    color = itemColor
+                )
+
+                Spacer(Modifier.width(12.dp))
+
+                Text(
+                    text = account.name,
+                    style = UI.typo.b1.style(
+                        color = contrastColor,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                )
+
+                if (!account.includeInBalance) {
+                    Spacer(Modifier.width(8.dp))
+
+                    Text(
+                        text = stringRes(R.string.excluded),
+                        style = UI.typo.c.style(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    )
+                }
+            }
+
+            category != null -> {
+                ItemAvatar(
+                    iconName = category.icon?.id,
+                    defaultIcon = R.drawable.ic_custom_category_s,
+                    color = itemColor
+                )
+
+                Spacer(Modifier.width(12.dp))
+
+                Text(
+                    text = category.name.value,
+                    style = UI.typo.b1.style(
+                        color = contrastColor,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                )
+            }
+
+            else -> {
+                // Unspecified
+                ItemAvatar(
+                    iconName = null,
+                    defaultIcon = R.drawable.ic_custom_category_s,
+                    color = itemColor
+                )
+
+                Spacer(Modifier.width(12.dp))
+
+                Text(
+                    text = Constants.CATEGORY_UNSPECIFIED_NAME,
+                    style = UI.typo.b1.style(
+                        color = contrastColor,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun BoxWithConstraintsScope.Preview_empty() {
+    SazPreview {
+        UI(
+            period = TimePeriod.currentMonth(
+                startDayOfMonth = 1
+            ), // preview
+            baseCurrency = "BGN",
+            currency = "BGN",
+
+            categories = persistentListOf(),
+            accounts = persistentListOf(),
+
+            balance = 1314.578,
+            balanceBaseCurrency = null,
+            income = 8000.0,
+            expenses = 6000.0,
+
+            history = persistentListOf(),
+            category = null,
+            account = Account("DSK", color = GreenDark.toArgb(), icon = "pet"),
+            onSetPeriod = { },
+            onPreviousMonth = {},
+            onNextMonth = {},
+            onDelete = {},
+            onEditAccount = { _, _ -> },
+            onEditCategory = {},
+            updateAccountNameConfirmation = {},
+            enableDeletionButton = true,
+            deleteModal1Visible = false,
+            onDeleteModal1Visible = {},
+            skipAllModalVisible = false,
+            onSkipAllModalVisible = {},
+            onChoosePeriodModal = {},
+            choosePeriodModal = null,
+            screen = TransactionsScreen(),
+            shouldShowAccountSpecificColorInTransactions = false
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun BoxWithConstraintsScope.Preview_crypto() {
+    SazPreview {
+        UI(
+            period = TimePeriod.currentMonth(
+                startDayOfMonth = 1
+            ), // preview
+            baseCurrency = "BGN",
+            currency = "ADA",
+
+            categories = persistentListOf(),
+            accounts = persistentListOf(),
+
+            balance = 1314.578,
+            balanceBaseCurrency = 2879.28,
+            income = 8000.0,
+            expenses = 6000.0,
+
+            history = persistentListOf(),
+            category = null,
+            account = Account(
+                name = "DSK",
+                color = GreenDark.toArgb(),
+                icon = "pet",
+                includeInBalance = false
+            ),
+            onSetPeriod = { },
+            onPreviousMonth = {},
+            onNextMonth = {},
+            onDelete = {},
+            onEditAccount = { _, _ -> },
+            onEditCategory = {},
+            updateAccountNameConfirmation = {},
+            enableDeletionButton = true,
+            deleteModal1Visible = false,
+            onDeleteModal1Visible = {},
+            skipAllModalVisible = false,
+            onSkipAllModalVisible = {},
+            onChoosePeriodModal = {},
+            choosePeriodModal = null,
+            screen = TransactionsScreen(),
+            shouldShowAccountSpecificColorInTransactions = false
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun BoxWithConstraintsScope.Preview_empty_upcoming() {
+    SazPreview {
+        UI(
+            period = TimePeriod(month = Month.monthsList().first(), year = 2023),
+            baseCurrency = "BGN",
+            currency = "BGN",
+
+            categories = persistentListOf(),
+            accounts = persistentListOf(),
+
+            balance = 1314.578,
+            balanceBaseCurrency = null,
+            income = 8000.0,
+            expenses = 6000.0,
+
+            history = persistentListOf(),
+            category = null,
+            account = Account("DSK", color = GreenDark.toArgb(), icon = "pet"),
+            onSetPeriod = { },
+            onPreviousMonth = {},
+            onNextMonth = {},
+            onDelete = {},
+            onEditAccount = { _, _ -> },
+            onEditCategory = {},
+            upcoming = persistentListOf(
+                Transaction(
+                    UUID(1L, 2L),
+                    TransactionType.EXPENSE,
+                    BigDecimal.valueOf(10L)
+                )
+            ),
+            updateAccountNameConfirmation = {},
+            enableDeletionButton = true,
+            deleteModal1Visible = false,
+            onDeleteModal1Visible = {},
+            skipAllModalVisible = false,
+            onSkipAllModalVisible = {},
+            onChoosePeriodModal = {},
+            choosePeriodModal = null,
+            screen = TransactionsScreen(),
+            shouldShowAccountSpecificColorInTransactions = false
+        )
+    }
+}
+
+/** For screenshot testing */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun TransactionsUiTest(isDark: Boolean) {
+    val theme = when (isDark) {
+        true -> Theme.DARK
+        false -> Theme.LIGHT
+    }
+    SazWalletPreview(theme) {
+        Preview_empty_upcoming()
+    }
+}
+
+private const val HalfLuminance = 0.5f
