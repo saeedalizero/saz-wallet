@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,7 +44,7 @@ import com.saz.wallet.ui.theme.modal.SazModal
 import java.util.UUID
 
 @SuppressLint("ComposeModifierMissing")
-@Deprecated("Old design system. Use `:saz-design` and Material3")
+@Deprecated("Old design system. Use :saz-design and Material3")
 @Composable
 fun BoxWithConstraintsScope.CalculatorModal(
     initialAmount: Double?,
