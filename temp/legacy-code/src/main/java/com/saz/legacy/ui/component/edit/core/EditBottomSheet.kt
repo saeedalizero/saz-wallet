@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,6 +63,7 @@ import com.saz.legacy.utils.rememberSwipeListenerState
 import com.saz.legacy.utils.springBounce
 import com.saz.legacy.utils.verticalSwipeListener
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.domain.data.SazCurrency
 import com.saz.wallet.ui.theme.Gradient
 import com.saz.wallet.ui.theme.Green
@@ -111,6 +114,7 @@ fun BoxWithConstraintsScope.EditBottomSheet(
     modifier: Modifier = Modifier, // Modifier comes after other parameters
     convertedAmount: Double? = null,
     convertedAmountCurrencyCode: String? = null,
+    onSetTransactionType: (TransactionType) -> Unit = {},
 ) {
     var accountPickerTarget by remember { mutableStateOf<AccountPickerTarget?>(null) }
     val rootView = LocalView.current
@@ -204,6 +208,8 @@ fun BoxWithConstraintsScope.EditBottomSheet(
             percentExpanded = percentExpanded,
             label = label,
             type = type,
+            showAddHeading = initialTransactionId == null,
+            onSetTransactionType = onSetTransactionType,
             selectedAccount = selectedAccount,
             toAccount = toAccount,
             baseCurrency = accountBaseCurrency,
@@ -472,6 +478,8 @@ private fun SheetHeader(
     percentExpanded: Float,
     label: String,
     type: TransactionType,
+    showAddHeading: Boolean,
+    onSetTransactionType: (TransactionType) -> Unit,
     selectedAccount: Account?,
     toAccount: Account?,
     baseCurrency: String,
@@ -496,7 +504,44 @@ private fun SheetHeader(
                 }
                 .alpha(percentExpanded)
         ) {
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(24.dp))
+
+            Text(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                text = stringResource(if (showAddHeading) R.string.add_transaction else R.string.edit),
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                TransactionTypeChoice(
+                    type = TransactionType.INCOME,
+                    selected = type == TransactionType.INCOME,
+                    onClick = { onSetTransactionType(TransactionType.INCOME) },
+                    modifier = Modifier.weight(1f),
+                )
+                TransactionTypeChoice(
+                    type = TransactionType.EXPENSE,
+                    selected = type == TransactionType.EXPENSE,
+                    onClick = { onSetTransactionType(TransactionType.EXPENSE) },
+                    modifier = Modifier.weight(1f),
+                )
+                TransactionTypeChoice(
+                    type = TransactionType.TRANSFER,
+                    selected = type == TransactionType.TRANSFER,
+                    onClick = { onSetTransactionType(TransactionType.TRANSFER) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
 
             Text(
                 modifier = Modifier.padding(start = 32.dp),
@@ -537,6 +582,65 @@ private fun SheetHeader(
                     modifier = Modifier.padding(horizontal = 24.dp).testTag("to_account"),
                 )
             }
+        }
+    }
+}
+
+
+@Composable
+private fun TransactionTypeChoice(
+    type: TransactionType,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = when (type) {
+        TransactionType.INCOME -> stringResource(R.string.income)
+        TransactionType.EXPENSE -> stringResource(R.string.expense)
+        TransactionType.TRANSFER -> stringResource(R.string.transfer)
+    }
+    val icon = when (type) {
+        TransactionType.INCOME -> R.drawable.ic_income
+        TransactionType.EXPENSE -> R.drawable.ic_expense
+        TransactionType.TRANSFER -> R.drawable.ic_transfer
+    }
+    val selectedContainer = when (type) {
+        TransactionType.INCOME -> MaterialTheme.colorScheme.tertiaryContainer
+        TransactionType.EXPENSE -> MaterialTheme.colorScheme.errorContainer
+        TransactionType.TRANSFER -> MaterialTheme.colorScheme.primaryContainer
+    }
+    val selectedContent = when (type) {
+        TransactionType.INCOME -> MaterialTheme.colorScheme.onTertiaryContainer
+        TransactionType.EXPENSE -> MaterialTheme.colorScheme.onErrorContainer
+        TransactionType.TRANSFER -> MaterialTheme.colorScheme.onPrimaryContainer
+    }
+    val container = if (selected) selectedContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+    val contentColor = if (selected) selectedContent else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Surface(
+        modifier = modifier.expressivePress(),
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = container,
+        contentColor = contentColor,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 14.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SazIcon(
+                icon = icon,
+                tint = contentColor,
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor,
+                maxLines = 1,
+            )
         }
     }
 }
