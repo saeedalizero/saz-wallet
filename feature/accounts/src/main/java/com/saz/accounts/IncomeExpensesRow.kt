@@ -34,10 +34,11 @@ fun IncomeExpensesRow(
     center: Boolean = true,
     dividerSpacer: Dp? = null,
 ) {
-    // M3 semantic roles: income reads as tertiary (positive), expenses as error (negative).
-    // A caller may still force a single uniform color via `textColor`.
-    val incomeColor = textColor.takeOrElse { MaterialTheme.colorScheme.tertiary }
-    val expensesColor = textColor.takeOrElse { MaterialTheme.colorScheme.error }
+    // Financial values stay neutral outside the Home balance card. Account/category visuals
+    // provide context without tinting each amount green or red.
+    val neutralAmountColor = textColor.takeOrElse { MaterialTheme.colorScheme.onSurface }
+    val incomeColor = neutralAmountColor
+    val expensesColor = neutralAmountColor
 
     Row(
         modifier = modifier.fillMaxWidth(),
