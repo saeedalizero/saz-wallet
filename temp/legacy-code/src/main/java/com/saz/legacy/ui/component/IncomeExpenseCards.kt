@@ -1,8 +1,5 @@
 package com.saz.legacy.ui.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -10,12 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -109,24 +107,16 @@ private fun RowScope.HeaderCard(
     onHeaderCardClicked: () -> Unit = {},
     onAddClick: () -> Unit
 ) {
-    // M3 semantic containers: income -> tertiary, expense -> error.
-    val backgroundColor = if (isIncome) {
-        MaterialTheme.colorScheme.tertiaryContainer
-    } else {
-        MaterialTheme.colorScheme.errorContainer
-    }
-    val contrastColor = if (isIncome) {
-        MaterialTheme.colorScheme.onTertiaryContainer
-    } else {
-        MaterialTheme.colorScheme.onErrorContainer
-    }
-
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .clip(UI.shapes.r2)
-            .background(backgroundColor, UI.shapes.r2)
-            .clickable { onHeaderCardClicked() },
+    // Summary tiles use a neutral M3 surface. Positive/negative amount colours are
+    // reserved for the Home balance card; category colours remain on category UI.
+    val contentColor = MaterialTheme.colorScheme.onSurface
+    Card(
+        modifier = Modifier.weight(1f),
+        onClick = onHeaderCardClicked,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
     ) {
         Spacer(Modifier.height(24.dp))
 
@@ -134,7 +124,7 @@ private fun RowScope.HeaderCard(
             modifier = Modifier.padding(horizontal = 24.dp),
             text = title,
             style = UI.typo.c.style(
-                color = contrastColor,
+                color = contentColor,
                 fontWeight = FontWeight.ExtraBold
             )
         )
@@ -145,7 +135,7 @@ private fun RowScope.HeaderCard(
             modifier = Modifier.padding(horizontal = 24.dp),
             text = amount.format(currencyCode),
             style = UI.typo.nB1.style(
-                color = contrastColor,
+                color = contentColor,
                 fontWeight = FontWeight.ExtraBold
             )
         )
@@ -153,7 +143,7 @@ private fun RowScope.HeaderCard(
             modifier = Modifier.padding(horizontal = 24.dp),
             text = SazCurrency.fromCode(currencyCode)?.name ?: "",
             style = UI.typo.b2.style(
-                color = contrastColor,
+                color = contentColor,
                 fontWeight = FontWeight.Normal
             )
         )
@@ -164,7 +154,7 @@ private fun RowScope.HeaderCard(
             modifier = Modifier.padding(horizontal = 24.dp),
             text = transactionCount.toString(),
             style = UI.typo.nB1.style(
-                color = contrastColor,
+                color = contentColor,
                 fontWeight = FontWeight.ExtraBold
             )
         )
@@ -172,7 +162,7 @@ private fun RowScope.HeaderCard(
             modifier = Modifier.padding(horizontal = 24.dp),
             text = stringRes(R.string.transactions),
             style = UI.typo.b2.style(
-                color = contrastColor,
+                color = contentColor,
                 fontWeight = FontWeight.Normal
             )
         )
@@ -180,16 +170,8 @@ private fun RowScope.HeaderCard(
         Spacer(Modifier.height(24.dp))
 
         if (addButtonText != null) {
-            val addButtonBackground = if (isIncome) {
-                MaterialTheme.colorScheme.tertiary
-            } else {
-                MaterialTheme.colorScheme.error
-            }
-            val addButtonContent = if (isIncome) {
-                MaterialTheme.colorScheme.onTertiary
-            } else {
-                MaterialTheme.colorScheme.onError
-            }
+            val addButtonBackground = MaterialTheme.colorScheme.primary
+            val addButtonContent = MaterialTheme.colorScheme.onPrimary
             SazButton(
                 modifier = Modifier
                     .fillMaxWidth()
