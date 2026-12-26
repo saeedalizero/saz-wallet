@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.MoreVert
@@ -29,7 +30,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -312,33 +312,28 @@ fun CashFlowInfo(
     modifier: Modifier = Modifier
 ) {
     val nav = navigation()
-    // Hero balance card: total balance, the month's income/expense split and the resulting cashflow.
-    // No swipe listener here: the whole card must scroll the list like any other item.
+    // A refreshed balance card: clear balance hierarchy with two compact, semantic cash-flow tiles.
     Column(
         modifier = modifier
             .padding(horizontal = SazSpacing.screenGutter)
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.large)
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(20.dp),
     ) {
         Text(
             text = stringResource(R.string.total_balance),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
 
         ExpressiveBalanceRow(
             modifier = Modifier
                 .expressivePress()
                 .clickableNoIndication(rememberInteractionSource()) {
-                    if (hideBalance) {
-                        onHiddenBalanceClick()
-                    } else {
-                        onBalanceClick()
-                    }
+                    if (hideBalance) onHiddenBalanceClick() else onBalanceClick()
                 }
                 .testTag("home_balance"),
             currency = currency,
@@ -348,12 +343,14 @@ fun CashFlowInfo(
         )
 
         Spacer(Modifier.height(20.dp))
-
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(14.dp))
 
-        Spacer(Modifier.height(16.dp))
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             BalanceStat(
                 modifier = Modifier.weight(1f),
                 icon = R.drawable.ic_income,
@@ -362,21 +359,15 @@ fun CashFlowInfo(
                 currency = currency,
                 hidden = hideIncome,
                 amountColor = MaterialTheme.colorScheme.income,
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 testTag = "home_card_income",
                 onClick = {
                     if (hideIncome) {
                         onHiddenIncomeClick()
                     } else {
-                        nav.navigateTo(
-                            PieChartStatisticScreen(type = TransactionType.INCOME),
-                        )
+                        nav.navigateTo(PieChartStatisticScreen(type = TransactionType.INCOME))
                     }
                 },
-            )
-
-            VerticalDivider(
-                modifier = Modifier.height(40.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
             )
 
             BalanceStat(
@@ -387,11 +378,10 @@ fun CashFlowInfo(
                 currency = currency,
                 hidden = false,
                 amountColor = MaterialTheme.colorScheme.expense,
+                containerColor = MaterialTheme.colorScheme.errorContainer,
                 testTag = "home_card_expense",
                 onClick = {
-                    nav.navigateTo(
-                        PieChartStatisticScreen(type = TransactionType.EXPENSE),
-                    )
+                    nav.navigateTo(PieChartStatisticScreen(type = TransactionType.EXPENSE))
                 },
             )
         }
@@ -399,21 +389,16 @@ fun CashFlowInfo(
         val cashflow = monthlyIncome - monthlyExpenses
         if (cashflow != 0.0 && !hideBalance && !hideIncome) {
             Spacer(Modifier.height(12.dp))
-
             Text(
-                modifier = Modifier.padding(horizontal = 8.dp),
+                modifier = Modifier.padding(horizontal = 4.dp),
                 text = stringResource(
                     R.string.cashflow,
-                    (if (cashflow > 0) "+" else ""),
+                    if (cashflow > 0) "+" else "",
                     cashflow.format(currency),
                     currency,
                 ),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (cashflow < 0) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.income
-                },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -464,16 +449,18 @@ private fun BalanceStat(
     currency: String,
     hidden: Boolean,
     amountColor: Color,
+    containerColor: Color,
     testTag: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(RoundedCornerShape(18.dp))
+            .background(containerColor)
             .clickable(onClick = onClick)
             .testTag(testTag)
-            .padding(vertical = 6.dp, horizontal = 8.dp),
+            .padding(vertical = 12.dp, horizontal = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
