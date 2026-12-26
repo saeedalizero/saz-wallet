@@ -309,7 +309,7 @@ private fun DefaultCategoryCard(
             .padding(horizontal = 16.dp)
             .fillMaxWidth().expressivePress(),
         onClick = onClick,
-        shape = MaterialTheme.shapes.largeIncreased,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
@@ -350,7 +350,7 @@ private fun CompactCategoryCard(
             .padding(horizontal = 16.dp)
             .fillMaxWidth().expressivePress(),
         onClick = onClick,
-        shape = MaterialTheme.shapes.largeIncreased,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
@@ -668,7 +668,7 @@ private fun SelectTypeButton(
             .clip(MaterialTheme.shapes.large)
             .background(
                 color = containerColor,
-                shape = MaterialTheme.shapes.largeIncreased
+                shape = MaterialTheme.shapes.large
             )
             .clickable {
                 onClick()

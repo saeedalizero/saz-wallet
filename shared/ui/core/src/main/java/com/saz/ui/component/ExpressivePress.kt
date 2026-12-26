@@ -1,5 +1,7 @@
 package com.saz.ui.component
 
+import android.animation.ValueAnimator
+import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.IndicationNodeFactory
@@ -14,10 +16,10 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import kotlinx.coroutines.launch
 
-private const val PressedScale = 0.94f
-private const val BounceDamping = 0.45f
-private const val BounceStiffness = 600f
-private const val PressedAlpha = 0.10f
+private const val PressedScale = 0.97f
+private const val BounceDamping = 0.72f
+private const val BounceStiffness = 700f
+private const val PressedAlpha = 0.08f
 
 /**
  * Press feedback is supplied by [BounceIndication] at the app theme level.
@@ -56,8 +58,25 @@ private class BounceNode(
     }
 
     private fun animate(toScale: Float, toAlpha: Float) {
-        coroutineScope.launch { scale.animateTo(toScale, spring(BounceDamping, BounceStiffness)) }
-        coroutineScope.launch { overlay.animateTo(toAlpha) }
+        // Respect Android's system animator scale. When motion is disabled, retain a static
+        // pressed/focus state instead of forcing movement on users who reduced animation.
+        val motionEnabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            ValueAnimator.areAnimatorsEnabled()
+
+        coroutineScope.launch {
+            if (motionEnabled) {
+                scale.animateTo(toScale, spring(BounceDamping, BounceStiffness))
+            } else {
+                scale.snapTo(1f)
+            }
+        }
+        coroutineScope.launch {
+            if (motionEnabled) {
+                overlay.animateTo(toAlpha)
+            } else {
+                overlay.snapTo(toAlpha)
+            }
+        }
     }
 
     override fun ContentDrawScope.draw() {

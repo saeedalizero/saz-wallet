@@ -7,7 +7,8 @@ import androidx.compose.ui.unit.dp
 /**
  * Material 3 Expressive shape scale for SAZ Wallet.
  *
- * Expressive favors generous, organic corner rounding over the legacy small, rigid radii.
+ * A disciplined shape scale: medium surfaces are distinct from large cards, and the largest
+ * radii are reserved for hero surfaces and prominent containers rather than applied everywhere.
  * These tokens feed [androidx.compose.material3.MaterialTheme.shapes] and (via the legacy
  * bridge) the deprecated `UI.shapes`, so the whole app rounds consistently.
  */

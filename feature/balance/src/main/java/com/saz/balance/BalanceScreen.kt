@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -142,92 +144,105 @@ private fun BoxWithConstraintsScope.UI(
 }
 
 @Composable
-private fun ColumnScope.CurrentBalance(
+private fun CurrentBalance(
     currency: String,
     currentBalance: Double
 ) {
-    Text(
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-        text = stringResource(R.string.current_balance),
-        style = UI.typo.b2.style(
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.ExtraBold
-        )
-    )
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.current_balance),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
-    Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
 
-    BalanceRow(
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-        currency = currency,
-        balance = currentBalance
-    )
+            BalanceRow(
+                currency = currency,
+                balance = currentBalance,
+                textColor = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
 }
 
 @Composable
-private fun ColumnScope.BalanceAfterPlannedPayments(
+private fun BalanceAfterPlannedPayments(
     currency: String,
     currentBalance: Double,
     plannedPaymentsAmount: Double,
     balanceAfterPlannedPayments: Double
 ) {
-    Text(
+    Card(
         modifier = Modifier
-            .padding(horizontal = 32.dp),
-        text = stringResource(R.string.balance_after_payments),
-        style = UI.typo.b2.style(
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.ExtraBold
-        )
-    )
-
-    Spacer(Modifier.height(8.dp))
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
     ) {
-        Spacer(Modifier.width(32.dp))
-
-        BalanceRow(
-            currency = currency,
-            balance = balanceAfterPlannedPayments,
-
-            balanceFontSize = 30.sp,
-            currencyFontSize = 18.sp,
-
-            currencyUpfront = false
-        )
-
-        Spacer(Modifier.weight(1f))
-
         Column(
-            horizontalAlignment = Alignment.End,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
         ) {
-            Spacer(Modifier.height(4.dp))
-
             Text(
-                text = "${currentBalance.format(2)} $currency",
-                style = UI.typo.nC.style(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Normal
-                )
+                text = stringResource(R.string.balance_after_payments),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
             )
 
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(16.dp))
 
-            val plusSign = if (plannedPaymentsAmount >= 0) "+" else ""
-            Text(
-                text = "${plusSign}${plannedPaymentsAmount.format(2)} $currency",
-                style = UI.typo.nC.style(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.ExtraBold
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BalanceRow(
+                    modifier = Modifier.weight(1f),
+                    currency = currency,
+                    balance = balanceAfterPlannedPayments,
+                    balanceFontSize = 30.sp,
+                    currencyFontSize = 18.sp,
+                    currencyUpfront = false,
+                    textColor = MaterialTheme.colorScheme.onSurface,
                 )
-            )
+
+                Spacer(Modifier.width(12.dp))
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "${currentBalance.format(2)} $currency",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    Spacer(Modifier.height(4.dp))
+
+                    val plusSign = if (plannedPaymentsAmount >= 0) "+" else ""
+                    Text(
+                        text = "${plusSign}${plannedPaymentsAmount.format(2)} $currency",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
         }
-
-        Spacer(Modifier.width(32.dp))
     }
 }
 
