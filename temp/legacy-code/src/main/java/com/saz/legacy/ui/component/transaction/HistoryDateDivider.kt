@@ -89,7 +89,7 @@ fun HistoryDateDivider(
         )
     }
 
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(12.dp))
 }
 
 @Preview
