@@ -16,7 +16,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.saz.design.system.SazSpacing
-import com.saz.design.system.income
 import com.saz.legacy.SazWalletComponentPreview
 import com.saz.legacy.utils.dateNowLocal
 import com.saz.legacy.utils.dateNowUTC
