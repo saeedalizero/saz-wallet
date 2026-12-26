@@ -3,6 +3,8 @@ name: Release
 # Publish a signed APK for every main-branch update. Tags are the version history;
 # the workflow does not push generated version-bump commits back to main.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
@@ -73,10 +75,12 @@ jobs:
 
           BASE_CODE=$(grep 'version-code =' gradle/libs.versions.toml | awk -F'"' '{print $2}')
           PREVIOUS_MAX=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].body' | grep -Eo 'build [0-9]+' | awk '{print $2}' | sort -n | tail -n1 || true)
-          if [ -n "${PREVIOUS_MAX:-}" ] && [ "$PREVIOUS_MAX" -gt "$BASE_CODE" ]; then
-            BASE_CODE="$PREVIOUS_MAX"
+          # Keep Android versionCode monotonic across the app's lifetime. The first 0.1
+          # release starts at the source baseline (227), then each release increments it.
+          NEW_CODE="$BASE_CODE"
+          if [ -n "${PREVIOUS_MAX:-}" ] && [ "$PREVIOUS_MAX" -ge "$NEW_CODE" ]; then
+            NEW_CODE=$((PREVIOUS_MAX + 1))
           fi
-          NEW_CODE=$((BASE_CODE + 1))
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$NEW_CODE" >> "$GITHUB_OUTPUT"
           echo "tag=v$NAME" >> "$GITHUB_OUTPUT"
@@ -130,7 +134,7 @@ jobs:
           target_commitish: main
           name: "SAZ Wallet v${{ steps.ver.outputs.name }}"
           generate_release_notes: true
-          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
+          prerelease: ${{ startsWith(steps.ver.outputs.name, '0.') }}
           files: app/build/outputs/apk/release/app-release.apk
           fail_on_unmatched_files: true
           draft: false
@@ -141,3 +145,15 @@ jobs:
             Download **app-release.apk** below and install it on your Android device (Android 6.0+).
 
             > Signed with the repository's private release key. For personal GitHub distribution; not published to Google Play.
+
+      - name: Remove invalid v1.0.18 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # v1.0.18 used Android versionCode 2, so it cannot update installs on build 226.
+          # Keep v1.0.17 as the valid migration baseline.
+          if gh release view v1.0.18 >/dev/null 2>&1; then
+            gh release delete v1.0.18 --yes --cleanup-tag
+          else
+            echo "Invalid v1.0.18 release is already absent."
+          fi
