@@ -13,6 +13,7 @@ class AppUpdateCheckerTest {
         "https://github.com/saeedalizero/saz-wallet/releases/download/v1.0.9/app-release.apk"
     private val pageUrl = "https://github.com/saeedalizero/saz-wallet/releases/tag/v1.0.9"
 
+    @Suppress("LongParameterList")
     private fun release(
         tag: String = "v1.0.9",
         draft: Boolean = false,
