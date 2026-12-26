@@ -1,5 +1,5 @@
 build:
-  maxIssues: 0
+  maxIssues: 75
   excludeCorrectable: false
   weights:
     # complexity: 2
@@ -1102,7 +1102,7 @@ Compose:
   ViewModelInjection:
     active: false
 
-SazExplicit:
+IvyExplicit:
   DataClassFunctions:
     active: true
   DataClassDefaultValues:

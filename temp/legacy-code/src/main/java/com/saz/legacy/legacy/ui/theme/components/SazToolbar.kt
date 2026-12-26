@@ -19,6 +19,7 @@ enum class BackButtonType {
 @Composable
 fun SazToolbar(
     onBack: () -> Unit,
+    showBack: Boolean = true,
     backButtonType: BackButtonType = BackButtonType.BACK,
     paddingTop: Dp = 16.dp,
     paddingBottom: Dp = 16.dp,
@@ -34,7 +35,8 @@ fun SazToolbar(
     ) {
         Spacer(Modifier.width(20.dp))
 
-        when (backButtonType) {
+        if (showBack) {
+            when (backButtonType) {
             BackButtonType.BACK -> {
                 BackButton(
                     modifier = Modifier.testTag("toolbar_back")

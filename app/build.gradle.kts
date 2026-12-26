@@ -25,19 +25,6 @@ android {
     }
 
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("../debug.jks")
-            storePassword = "IVY7834!DEbug"
-            keyAlias = "debug"
-            keyPassword = "IVY7834!DEbug"
-
-            // Sign with every APK signature scheme: v1 (JAR) + v2/v3/v4 (APK Signature Scheme).
-            enableV1Signing = true
-            enableV2Signing = true
-            enableV3Signing = true
-            enableV4Signing = true
-        }
-
         create("release") {
             storeFile = file("../sign.jks")
             storePassword = System.getenv("SIGNING_STORE_PASSWORD")
