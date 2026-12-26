@@ -227,7 +227,7 @@ private fun BoxWithConstraintsScope.UI(
                     modifier = Modifier.clickable {
                         nav.navigateTo(ReleasesScreen)
                     },
-                    text = "${rootScreen.buildVersionName} (${rootScreen.buildVersionCode})",
+                    text = rootScreen.buildVersionName,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

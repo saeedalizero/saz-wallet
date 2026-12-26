@@ -1,7 +1,7 @@
 name: Release
 
-# Each push to main increments the patch version, builds the signed APK, tags it,
-# and publishes a GitHub Release. A private signing keystore is required.
+# Publish a signed APK for every main-branch update. Tags are the version history;
+# the workflow does not push generated version-bump commits back to main.
 on:
   push:
     branches: [main]
@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message, 'Release v')
+    if: \${{ github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message || '', 'Release v') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -38,28 +38,38 @@ jobs:
       - name: Resolve version
         id: ver
         shell: bash
+        env:
+          GH_TOKEN: \${{ github.token }}
         run: |
           set -euo pipefail
-          INPUT="${{ github.event.inputs.version || 'auto' }}"
+          INPUT="\${{ github.event.inputs.version || 'auto' }}"
+          BASE=$(grep 'version-name =' gradle/libs.versions.toml | awk -F'"' '{print $2}')
           if [ "$INPUT" = "auto" ]; then
-            BASE=$(grep 'version-name =' gradle/libs.versions.toml | awk -F'"' '{print $2}')
-            if git show-ref --verify --quiet "refs/tags/v$BASE"; then
-              PARTS=$(echo "$BASE" | awk -F. '{print NF}')
-              if [ "$PARTS" -eq 2 ]; then
-                NAME="${BASE}.1"
-              else
-                MAJOR=$(echo "$BASE" | cut -d. -f1)
-                MINOR=$(echo "$BASE" | cut -d. -f2)
-                PATCH=$(echo "$BASE" | cut -d. -f3)
-                NAME="${MAJOR}.${MINOR}.$((PATCH + 1))"
+            LATEST=""
+            while IFS= read -r TAG; do
+              SUFFIX="\${TAG#v$BASE}"
+              if [ "$TAG" = "v$BASE" ] || [[ "$SUFFIX" =~ ^\\.[0-9]+$ ]]; then
+                LATEST="$TAG"
+                break
               fi
-            else
+            done < <(git tag --list "v\${BASE}*" --sort=-v:refname)
+
+            if [ -z "$LATEST" ]; then
               NAME="$BASE"
+            else
+              SUFFIX="\${LATEST#v$BASE}"
+              if [ -z "$SUFFIX" ]; then
+                NAME="\${BASE}.1"
+              else
+                PATCH="\${SUFFIX#.}"
+                NAME="\${BASE}.$((PATCH + 1))"
+              fi
             fi
           else
             NAME="$INPUT"
           fi
-          if ! echo "$NAME" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$'; then
+
+          if ! echo "$NAME" | grep -Eq '^[0-9]+\\.[0-9]+(\\.[0-9]+)?$'; then
             echo "::error::Invalid semantic version: $NAME (use 0.1 or 0.1.1)"
             exit 1
           fi
@@ -67,22 +77,27 @@ jobs:
             echo "::error::Tag v$NAME already exists"
             exit 1
           fi
-          CUR_CODE=$(grep 'version-code =' gradle/libs.versions.toml | awk -F'"' '{print $2}')
-          NEW_CODE=$((CUR_CODE + 1))
+
+          BASE_CODE=$(grep 'version-code =' gradle/libs.versions.toml | awk -F'"' '{print $2}')
+          PREVIOUS_MAX=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].body' | grep -Eo 'build [0-9]+' | awk '{print $2}' | sort -n | tail -n1 || true)
+          if [ -n "\${PREVIOUS_MAX:-}" ] && [ "$PREVIOUS_MAX" -gt "$BASE_CODE" ]; then
+            BASE_CODE="$PREVIOUS_MAX"
+          fi
+          NEW_CODE=$((BASE_CODE + 1))
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$NEW_CODE" >> "$GITHUB_OUTPUT"
           echo "tag=v$NAME" >> "$GITHUB_OUTPUT"
 
       - name: Check required private signing secrets
         env:
-          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_KEYSTORE: \${{ secrets.SIGNING_KEYSTORE }}
+          SIGNING_STORE_PASSWORD: \${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: \${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: \${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           for name in SIGNING_KEYSTORE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
+            if [ -z "\${!name}" ]; then
               echo "::error::Missing GitHub Actions secret: $name"
               echo "Add all four signing secrets in Settings > Secrets and variables > Actions."
               exit 1
@@ -91,10 +106,10 @@ jobs:
           printf '%s' "$SIGNING_KEYSTORE" | base64 --decode > sign.jks
           test -s sign.jks
 
-      - name: Bump version
+      - name: Set release version
         run: |
-          sed -i 's/version-name = ".*"/version-name = "${{ steps.ver.outputs.name }}"/' gradle/libs.versions.toml
-          sed -i 's/version-code = ".*"/version-code = "${{ steps.ver.outputs.code }}"/' gradle/libs.versions.toml
+          sed -i 's/version-name = ".*"/version-name = "\${{ steps.ver.outputs.name }}"/' gradle/libs.versions.toml
+          sed -i 's/version-code = ".*"/version-code = "\${{ steps.ver.outputs.code }}"/' gradle/libs.versions.toml
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -110,275 +125,24 @@ jobs:
 
       - name: Build signed release APK
         env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_STORE_PASSWORD: \${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: \${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: \${{ secrets.SIGNING_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-configuration-cache
-
-      - name: Commit and tag release
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add gradle/libs.versions.toml
-          git commit -m "Release ${{ steps.ver.outputs.tag }} (${{ steps.ver.outputs.code }}) [skip ci]"
-          git tag "${{ steps.ver.outputs.tag }}"
-          git push origin HEAD:main
-          git push origin "${{ steps.ver.outputs.tag }}"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.ver.outputs.tag }}
-          name: "SAZ Wallet v${{ steps.ver.outputs.name }}"
+          tag_name: \${{ steps.ver.outputs.tag }}
+          target_commitish: main
+          name: "SAZ Wallet v\${{ steps.ver.outputs.name }}"
           generate_release_notes: true
-          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
+          prerelease: \${{ github.event.inputs.prerelease == 'true' }}
           files: app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true
           draft: false
           body: |
-            **Version:** ${{ steps.ver.outputs.name }} (build ${{ steps.ver.outputs.code }})
-
-            ### Install
-            Download **app-release.apk** below and install it on your Android device (Android 6.0+).
-
-            > Signed with the repository's private release key. For personal GitHub distribution; not published to Google Play.
-; then
-            echo "::error::Invalid semantic version: $NAME (use 0.1 or 0.1.1)"
-            exit 1
-          fi
-          if git rev-parse "v$NAME" >/dev/null 2>&1; then
-            echo "::error::Tag v$NAME already exists"
-            exit 1
-          fi
-          CUR_CODE=$(grep 'version-code =' gradle/libs.versions.toml | awk -F'"' '{print $2}')
-          NEW_CODE=$((CUR_CODE + 1))
-          echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "code=$NEW_CODE" >> "$GITHUB_OUTPUT"
-          echo "tag=v$NAME" >> "$GITHUB_OUTPUT"
-
-      - name: Check required private signing secrets
-        env:
-          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for name in SIGNING_KEYSTORE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing GitHub Actions secret: $name"
-              echo "Add all four signing secrets in Settings > Secrets and variables > Actions."
-              exit 1
-            fi
-          done
-          printf '%s' "$SIGNING_KEYSTORE" | base64 --decode > sign.jks
-          test -s sign.jks
-
-      - name: Bump version
-        run: |
-          sed -i 's/version-name = ".*"/version-name = "${{ steps.ver.outputs.name }}"/' gradle/libs.versions.toml
-          sed -i 's/version-code = ".*"/version-code = "${{ steps.ver.outputs.code }}"/' gradle/libs.versions.toml
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Gradle cache
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Static analysis and unit tests
-        run: ./gradlew detekt testDebugUnitTest --no-configuration-cache
-
-      - name: Build signed release APK
-        env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-configuration-cache
-
-      - name: Commit and tag release
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add gradle/libs.versions.toml
-          git commit -m "Release ${{ steps.ver.outputs.tag }} (${{ steps.ver.outputs.code }}) [skip ci]"
-          git tag "${{ steps.ver.outputs.tag }}"
-          git push origin HEAD:main
-          git push origin "${{ steps.ver.outputs.tag }}"
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.ver.outputs.tag }}
-          name: "SAZ Wallet v${{ steps.ver.outputs.name }}"
-          generate_release_notes: true
-          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
-          files: app/build/outputs/apk/release/app-release.apk
-          draft: false
-          body: |
-            **Version:** ${{ steps.ver.outputs.name }} (build ${{ steps.ver.outputs.code }})
-
-            ### Install
-            Download **app-release.apk** below and install it on your Android device (Android 6.0+).
-
-            > Signed with the repository's private release key. For personal GitHub distribution; not published to Google Play.
-; then
-          if git rev-parse "v$NAME" >/dev/null 2>&1; then
-            echo "::error::Tag v$NAME already exists"
-            exit 1
-          fi
-          CUR_CODE=$(grep 'version-code =' gradle/libs.versions.toml | awk -F'"' '{print $2}')
-          NEW_CODE=$((CUR_CODE + 1))
-          echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "code=$NEW_CODE" >> "$GITHUB_OUTPUT"
-          echo "tag=v$NAME" >> "$GITHUB_OUTPUT"
-
-      - name: Check required private signing secrets
-        env:
-          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for name in SIGNING_KEYSTORE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing GitHub Actions secret: $name"
-              echo "Add all four signing secrets in Settings > Secrets and variables > Actions."
-              exit 1
-            fi
-          done
-          printf '%s' "$SIGNING_KEYSTORE" | base64 --decode > sign.jks
-          test -s sign.jks
-
-      - name: Bump version
-        run: |
-          sed -i 's/version-name = ".*"/version-name = "${{ steps.ver.outputs.name }}"/' gradle/libs.versions.toml
-          sed -i 's/version-code = ".*"/version-code = "${{ steps.ver.outputs.code }}"/' gradle/libs.versions.toml
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Gradle cache
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Static analysis and unit tests
-        run: ./gradlew detekt testDebugUnitTest --no-configuration-cache
-
-      - name: Build signed release APK
-        env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-configuration-cache
-
-      - name: Commit and tag release
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add gradle/libs.versions.toml
-          git commit -m "Release ${{ steps.ver.outputs.tag }} (${{ steps.ver.outputs.code }}) [skip ci]"
-          git tag "${{ steps.ver.outputs.tag }}"
-          git push origin HEAD:main
-          git push origin "${{ steps.ver.outputs.tag }}"
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.ver.outputs.tag }}
-          name: "SAZ Wallet v${{ steps.ver.outputs.name }}"
-          generate_release_notes: true
-          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
-          files: app/build/outputs/apk/release/app-release.apk
-          draft: false
-          body: |
-            **Version:** ${{ steps.ver.outputs.name }} (build ${{ steps.ver.outputs.code }})
-
-            ### Install
-            Download **app-release.apk** below and install it on your Android device (Android 6.0+).
-
-            > Signed with the repository's private release key. For personal GitHub distribution; not published to Google Play.
-; then
-            echo "::error::Invalid semantic version: $NAME (use 0.1 or 0.1.1)"
-            exit 1
-          fi
-          if git rev-parse "v$NAME" >/dev/null 2>&1; then
-            echo "::error::Tag v$NAME already exists"
-            exit 1
-          fi
-          CUR_CODE=$(grep 'version-code =' gradle/libs.versions.toml | awk -F'"' '{print $2}')
-          NEW_CODE=$((CUR_CODE + 1))
-          echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "code=$NEW_CODE" >> "$GITHUB_OUTPUT"
-          echo "tag=v$NAME" >> "$GITHUB_OUTPUT"
-
-      - name: Check required private signing secrets
-        env:
-          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for name in SIGNING_KEYSTORE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing GitHub Actions secret: $name"
-              echo "Add all four signing secrets in Settings > Secrets and variables > Actions."
-              exit 1
-            fi
-          done
-          printf '%s' "$SIGNING_KEYSTORE" | base64 --decode > sign.jks
-          test -s sign.jks
-
-      - name: Bump version
-        run: |
-          sed -i 's/version-name = ".*"/version-name = "${{ steps.ver.outputs.name }}"/' gradle/libs.versions.toml
-          sed -i 's/version-code = ".*"/version-code = "${{ steps.ver.outputs.code }}"/' gradle/libs.versions.toml
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Gradle cache
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Static analysis and unit tests
-        run: ./gradlew detekt testDebugUnitTest --no-configuration-cache
-
-      - name: Build signed release APK
-        env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-configuration-cache
-
-      - name: Commit and tag release
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add gradle/libs.versions.toml
-          git commit -m "Release ${{ steps.ver.outputs.tag }} (${{ steps.ver.outputs.code }}) [skip ci]"
-          git tag "${{ steps.ver.outputs.tag }}"
-          git push origin HEAD:main
-          git push origin "${{ steps.ver.outputs.tag }}"
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.ver.outputs.tag }}
-          name: "SAZ Wallet v${{ steps.ver.outputs.name }}"
-          generate_release_notes: true
-          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
-          files: app/build/outputs/apk/release/app-release.apk
-          draft: false
-          body: |
-            **Version:** ${{ steps.ver.outputs.name }} (build ${{ steps.ver.outputs.code }})
+            **Version:** \${{ steps.ver.outputs.name }} (build \${{ steps.ver.outputs.code }})
 
             ### Install
             Download **app-release.apk** below and install it on your Android device (Android 6.0+).
