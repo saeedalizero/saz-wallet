@@ -35,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.saz.design.system.colors.ColorShades
 import com.saz.ui.R
 import com.saz.ui.component.ExpressiveSwitch
+import com.saz.ui.component.expressivePress
 
 /**
  * App-wide Material You controls: system wallpaper colors, compact density, and three-tone
@@ -155,7 +155,6 @@ fun AppearanceCard(
                             .selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         val options = if (showAllPalettes) {
                             SazAccent.entries
@@ -216,6 +215,7 @@ private fun AccentSwatch(
     Box(
         modifier = Modifier
             .size(52.dp)
+            .expressivePress()
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
@@ -274,6 +274,7 @@ private fun MorePaletteButton(
         modifier = Modifier
             .size(52.dp)
             .clip(CircleShape)
+            .expressivePress()
             .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
             .clickable(
                 role = Role.Button,
