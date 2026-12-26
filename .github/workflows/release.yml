@@ -3,19 +3,12 @@ name: Release
 # Publish a signed APK for every main-branch update. Tags are the version history;
 # the workflow does not push generated version-bump commits back to main.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       version:
         description: "Semantic version, e.g. 0.1 or 0.1.1, or auto to bump the patch"
         required: true
         default: auto
-      prerelease:
-        description: "Mark this GitHub Release as a pre-release"
-        type: boolean
-        required: false
-        default: false
 
 concurrency:
   group: release
