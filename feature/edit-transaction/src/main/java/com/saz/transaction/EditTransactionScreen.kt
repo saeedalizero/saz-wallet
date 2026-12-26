@@ -6,11 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +46,6 @@ import com.saz.legacy.ui.component.edit.TransactionDateTime
 import com.saz.legacy.ui.component.edit.core.Description
 import com.saz.legacy.ui.component.tags.AddTagButton
 import com.saz.legacy.ui.component.tags.ShowTagModal
-import com.saz.legacy.utils.onScreenStart
 import com.saz.navigation.EditPlannedScreen
 import com.saz.navigation.EditTransactionScreen
 import com.saz.navigation.SazPreview
@@ -277,166 +273,6 @@ private fun BoxWithConstraintsScope.UI(
         scrollState.animateScrollTo(scrollInt)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(scrollState)
-    ) {
-        Spacer(Modifier.height(16.dp))
-
-        Toolbar(
-            // Setting the transaction type to TransactionType.TRANSFER for transactions associated
-            // with loan record to hide the ChangeTransactionType Button
-            type = if (loanData.isLoanRecord) TransactionType.TRANSFER else transactionType,
-            initialTransactionId = screen.initialTransactionId,
-            onDeleteTrnModal = {
-                // Deleting is immediate; the snackbar offers Undo instead of a confirmation dialog.
-                onDelete()
-            },
-            onChangeTransactionTypeModal = {
-                changeTransactionTypeModalVisible = true
-            },
-            showDuplicateButton = true,
-            onDuplicate = onDuplicate
-        )
-
-        Spacer(Modifier.height(32.dp))
-
-        Title(
-            type = transactionType,
-            titleFocus = titleFocus,
-            initialTransactionId = screen.initialTransactionId,
-
-            titleTextFieldValue = titleTextFieldValue,
-            setTitleTextFieldValue = {
-                titleTextFieldValue = it
-            },
-            suggestions = titleSuggestions,
-            scrollState = scrollState,
-
-            onTitleChanged = onTitleChange,
-            onNext = {
-                when {
-                    shouldFocusAmount(amount = amount) -> {
-                        amountModalShown = true
-                    }
-
-                    else -> {
-                        onSave(true)
-                    }
-                }
-            }
-        )
-
-        if (loanData.loanCaption != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                modifier = Modifier.padding(horizontal = 24.dp),
-                text = loanData.loanCaption!!,
-                style = UI.typo.nB2.style(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Normal
-                )
-            )
-        }
-
-        Spacer(Modifier.height(32.dp))
-
-        Category(category = category, onChooseCategory = {
-            chooseCategoryModalVisible = true
-        })
-
-        Spacer(Modifier.height(16.dp))
-
-        AddTagButton(transactionAssociatedTags = transactionAssociatedTags, onClick = {
-            tagModelVisible = true
-        })
-
-        Spacer(Modifier.height(32.dp))
-
-        val sazContext = sazWalletCtx()
-
-        val timeConverter = LocalTimeConverter.current
-        if (dueDate != null) {
-            DueDate(dueDate = dueDate) {
-                sazContext.datePicker(
-                    initialDate = with(timeConverter) {
-                        dueDate.toLocalDate()
-                    }
-                ) {
-                    onDueDateChange(it.atTime(12, 0))
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-        }
-
-        Description(
-            description = description,
-            onAddDescription = { descriptionModalVisible = true },
-            onEditDescription = { descriptionModalVisible = true }
-        )
-
-        TransactionDateTime(
-            dateTime = dateTime,
-            dueDateTime = dueDate,
-            onEditDate = onSetDate,
-            onEditTime = onSetTime,
-        )
-
-        if (transactionType == TransactionType.TRANSFER && customExchangeRateState.showCard) {
-            Spacer(Modifier.height(12.dp))
-            CustomExchangeRateCard(
-                fromCurrencyCode = baseCurrency,
-                toCurrencyCode = customExchangeRateState.toCurrencyCode ?: baseCurrency,
-                exchangeRate = customExchangeRateState.exchangeRate,
-                onRefresh = {
-                    // Set exchangeRate to null to reset
-                    onExchangeRateChange(null)
-                },
-                modifier = Modifier.onGloballyPositioned { coordinates ->
-                    customExchangeRatePosition = coordinates.positionInParent().y * 0.3f
-                }
-            ) {
-                exchangeRateAmountModalShown = true
-            }
-        }
-
-        if (dueDate == null && transactionType != TransactionType.TRANSFER && dateTime == null) {
-            Spacer(Modifier.height(12.dp))
-
-            val nav = navigation()
-            AddPrimaryAttributeButton(
-                icon = R.drawable.ic_planned_payments,
-                text = stringResource(R.string.add_planned_date_payment),
-                onClick = {
-                    nav.back()
-                    nav.navigateTo(
-                        EditPlannedScreen(
-                            plannedPaymentRuleId = null,
-                            type = transactionType,
-                            amount = amount,
-                            accountId = account?.id,
-                            categoryId = category?.id?.value,
-                            title = titleTextFieldValue.text,
-                            description = description,
-                        )
-                    )
-                }
-            )
-        }
-
-        Spacer(Modifier.height(600.dp)) // scroll hack
-    }
-
-    onScreenStart {
-        if (screen.initialTransactionId == null) {
-            amountModalShown = true
-        }
-    }
 
     EditBottomSheet(
         initialTransactionId = screen.initialTransactionId,
@@ -450,6 +286,122 @@ private fun BoxWithConstraintsScope.UI(
         convertedAmount = customExchangeRateState.convertedAmount,
         convertedAmountCurrencyCode = customExchangeRateState.toCurrencyCode,
         onSetTransactionType = onSetTransactionType,
+        contentScrollState = scrollState,
+        HeaderContent = {
+            Spacer(Modifier.height(12.dp))
+            Toolbar(
+                // Transaction type is selected from the expressive segmented control above.
+                type = TransactionType.TRANSFER,
+                initialTransactionId = screen.initialTransactionId,
+                onDeleteTrnModal = onDelete,
+                onChangeTransactionTypeModal = { changeTransactionTypeModalVisible = true },
+                showDuplicateButton = true,
+                onDuplicate = onDuplicate,
+            )
+            Spacer(Modifier.height(20.dp))
+            Title(
+                type = transactionType,
+                titleFocus = titleFocus,
+                initialTransactionId = screen.initialTransactionId,
+                titleTextFieldValue = titleTextFieldValue,
+                setTitleTextFieldValue = { titleTextFieldValue = it },
+                suggestions = titleSuggestions,
+                scrollState = scrollState,
+                onTitleChanged = onTitleChange,
+                onNext = {
+                    if (shouldFocusAmount(amount = amount)) {
+                        amountModalShown = true
+                    } else {
+                        onSave(true)
+                    }
+                },
+            )
+            if (loanData.loanCaption != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                    text = loanData.loanCaption!!,
+                    style = UI.typo.nB2.style(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Normal,
+                    ),
+                )
+            }
+        },
+        DetailsBeforeAccount = {
+            Spacer(Modifier.height(8.dp))
+            Category(
+                category = category,
+                onChooseCategory = { chooseCategoryModalVisible = true },
+            )
+        },
+        DetailsAfterAccount = {
+            Spacer(Modifier.height(12.dp))
+            AddTagButton(
+                transactionAssociatedTags = transactionAssociatedTags,
+                onClick = { tagModelVisible = true },
+            )
+            Spacer(Modifier.height(16.dp))
+            val sazContext = sazWalletCtx()
+            val timeConverter = LocalTimeConverter.current
+            if (dueDate != null) {
+                DueDate(dueDate = dueDate) {
+                    sazContext.datePicker(
+                        initialDate = with(timeConverter) { dueDate.toLocalDate() },
+                    ) {
+                        onDueDateChange(it.atTime(12, 0))
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            Description(
+                description = description,
+                onAddDescription = { descriptionModalVisible = true },
+                onEditDescription = { descriptionModalVisible = true },
+            )
+            TransactionDateTime(
+                dateTime = dateTime,
+                dueDateTime = dueDate,
+                onEditDate = onSetDate,
+                onEditTime = onSetTime,
+            )
+            if (transactionType == TransactionType.TRANSFER && customExchangeRateState.showCard) {
+                Spacer(Modifier.height(12.dp))
+                CustomExchangeRateCard(
+                    fromCurrencyCode = baseCurrency,
+                    toCurrencyCode = customExchangeRateState.toCurrencyCode ?: baseCurrency,
+                    exchangeRate = customExchangeRateState.exchangeRate,
+                    onRefresh = { onExchangeRateChange(null) },
+                    modifier = Modifier.onGloballyPositioned { coordinates ->
+                        customExchangeRatePosition = coordinates.positionInParent().y * 0.3f
+                    },
+                ) {
+                    exchangeRateAmountModalShown = true
+                }
+            }
+            if (dueDate == null && transactionType != TransactionType.TRANSFER && dateTime == null) {
+                Spacer(Modifier.height(12.dp))
+                val nav = navigation()
+                AddPrimaryAttributeButton(
+                    icon = R.drawable.ic_planned_payments,
+                    text = stringResource(R.string.add_planned_date_payment),
+                    onClick = {
+                        nav.back()
+                        nav.navigateTo(
+                            EditPlannedScreen(
+                                plannedPaymentRuleId = null,
+                                type = transactionType,
+                                amount = amount,
+                                accountId = account?.id,
+                                categoryId = category?.id?.value,
+                                title = titleTextFieldValue.text,
+                                description = description,
+                            )
+                        )
+                    },
+                )
+            }
+        },
 
         ActionButton = {
             if (screen.initialTransactionId != null) {
