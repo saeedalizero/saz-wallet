@@ -449,6 +449,7 @@ private fun BoxWithConstraintsScope.UI(
         accountBaseCurrency = accountBaseCurrency,
         convertedAmount = customExchangeRateState.convertedAmount,
         convertedAmountCurrencyCode = customExchangeRateState.toCurrencyCode,
+        onSetTransactionType = onSetTransactionType,
 
         ActionButton = {
             if (screen.initialTransactionId != null) {
