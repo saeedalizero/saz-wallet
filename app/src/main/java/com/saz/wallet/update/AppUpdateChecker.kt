@@ -56,6 +56,8 @@ class AppUpdateChecker @Inject constructor(
         val prerelease: Boolean = false,
         @SerialName("assets")
         val assets: List<AssetDto> = emptyList(),
+        @SerialName("body")
+        val body: String = "",
     )
 
     @Keep
@@ -70,7 +72,12 @@ class AppUpdateChecker @Inject constructor(
     /** Returns the update to offer, or null when up to date, skipped, offline or on any error. */
     suspend fun findUpdate(currentVersionName: String = BuildConfig.VERSION_NAME): AppUpdate? {
         val release = fetchLatestRelease() ?: return null
-        return pickUpdate(release, currentVersionName, skippedVersion())
+        return pickUpdate(
+            release = release,
+            currentVersionName = currentVersionName,
+            skippedVersion = skippedVersion(),
+            currentVersionCode = BuildConfig.VERSION_CODE,
+        )
     }
 
     // Runs on the app scope, which has no exception handler: a storage error must not crash.
@@ -114,11 +121,18 @@ class AppUpdateChecker @Inject constructor(
             release: ReleaseDto,
             currentVersionName: String,
             skippedVersion: String?,
+            currentVersionCode: Int? = null,
         ): AppUpdate? {
             if (release.draft || release.prerelease) return null
             val current = AppVersion.parse(currentVersionName)
             val latest = AppVersion.parse(release.tagName)?.takeIf { latest ->
-                current != null && latest > current && latest != AppVersion.parse(skippedVersion)
+                val releaseCode = release.buildVersionCode()
+                val isNewer = if (releaseCode != null && currentVersionCode != null) {
+                    releaseCode > currentVersionCode
+                } else {
+                    current != null && latest > current
+                }
+                isNewer && latest != AppVersion.parse(skippedVersion)
             }
             val downloadUrl = release.downloadUrl()
             return if (current != null && latest != null && downloadUrl != null) {
@@ -132,6 +146,9 @@ class AppUpdateChecker @Inject constructor(
             }
         }
 
+        private fun ReleaseDto.buildVersionCode(): Int? =
+            BUILD_CODE_REGEX.find(body)?.groupValues?.get(1)?.toIntOrNull()
+
         /** The release's APK when it has one, otherwise the release page; https only. */
         private fun ReleaseDto.downloadUrl(): String? {
             val apk = assets.firstOrNull { it.name == RELEASE_APK_NAME }
@@ -144,6 +161,7 @@ class AppUpdateChecker @Inject constructor(
         private const val LATEST_RELEASE_URL =
             "https://api.github.com/repos/saeedalizero/saz-wallet/releases/latest"
         private const val RELEASE_APK_NAME = "app-release.apk"
+        private val BUILD_CODE_REGEX = Regex("""\bbuild\s+(\d+)\b""", RegexOption.IGNORE_CASE)
         private const val REQUEST_TIMEOUT_MS = 10_000L
 
         private val SkippedVersionKey = stringPreferencesKey("app_update_skipped_version")

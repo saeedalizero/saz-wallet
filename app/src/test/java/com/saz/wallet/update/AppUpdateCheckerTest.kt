@@ -19,12 +19,14 @@ class AppUpdateCheckerTest {
         prerelease: Boolean = false,
         htmlUrl: String = pageUrl,
         assets: List<AssetDto> = listOf(AssetDto("app-release.apk", apkUrl)),
+        body: String = "",
     ) = ReleaseDto(
         tagName = tag,
         htmlUrl = htmlUrl,
         draft = draft,
         prerelease = prerelease,
         assets = assets,
+        body = body,
     )
 
     @Test
@@ -34,6 +36,23 @@ class AppUpdateCheckerTest {
             currentVersion = "1.0.8",
             downloadUrl = apkUrl,
         )
+    }
+
+    @Test
+    fun `uses the Android build code when version series changes`() {
+        pickUpdate(
+            release(tag = "v0.1", body = "**Version:** 0.1 (build 227)"),
+            currentVersionName = "1.0.18",
+            skippedVersion = null,
+            currentVersionCode = 2,
+        )?.version shouldBe "0.1"
+
+        pickUpdate(
+            release(tag = "v0.1", body = "**Version:** 0.1 (build 227)"),
+            currentVersionName = "1.0.18",
+            skippedVersion = null,
+            currentVersionCode = 227,
+        ).shouldBeNull()
     }
 
     @Test
