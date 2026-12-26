@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -342,9 +341,14 @@ private fun BoxWithConstraintsScope.UI(
                 ) {
                     onSwitchTheme()
                 }
+            }
 
-                // Material You: system color toggle + accent picker.
-                com.saz.design.system.AppearanceCard()
+            Spacer(Modifier.height(2.dp))
+
+            // Material You system colors and circular three-tone accent palettes.
+            com.saz.design.system.AppearanceCard(
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
             }
         }
 
@@ -915,7 +919,7 @@ private fun SettingsButtonRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraSmall)
+            .clip(RectangleShape)
             // Flat M3 tonal surface (no legacy gradient sheen / colored shadow).
             .background(backgroundGradient.startColor, RectangleShape)
             .then(modifier)
@@ -938,7 +942,7 @@ private fun CurrencyButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraSmall)
+            .clip(RectangleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh, RectangleShape)
             .clickable {
                 onClick()
