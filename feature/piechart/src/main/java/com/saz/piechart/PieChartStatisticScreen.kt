@@ -3,6 +3,7 @@ package com.saz.piechart
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
@@ -368,24 +369,24 @@ private fun CategoryAmountCard(
 
         else -> false
     }
+    // Selection is shown with a category-coloured outline and icon, not by tinting the
+    // entire row. Financial values remain neutral and readable in every selection state.
     val backgroundColor = if (selectedState) {
-        categoryColor
+        MaterialTheme.colorScheme.surfaceContainerHigh
     } else {
         MaterialTheme.colorScheme.surfaceContainer
     }
-
-    val textColor = if (selectedState) {
-        findContrastTextColor(backgroundColor)
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
+    val textColor = MaterialTheme.colorScheme.onSurface
 
     Row(
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .clip(UI.shapes.r3)
-            .background(backgroundColor, UI.shapes.r3)
+            .clip(MaterialTheme.shapes.large)
+            .background(backgroundColor, MaterialTheme.shapes.large)
+            .thenIf(selectedState) {
+                border(2.dp, categoryColor, MaterialTheme.shapes.large)
+            }
             .clickable {
                 onClick()
             }
@@ -433,8 +434,7 @@ private fun CategoryAmountCard(
                 PercentText(
                     amount = amount,
                     totalAmount = totalAmount,
-                    selectedState = selectedState,
-                    contrastColor = textColor
+                    selectedState = selectedState
                 )
 
                 Spacer(Modifier.width(24.dp))
@@ -445,7 +445,7 @@ private fun CategoryAmountCard(
             AmountCurrencyB1Row(
                 amount = amount,
                 currency = currency,
-                textColor = textColor,
+                textColor = MaterialTheme.colorScheme.onSurface,
                 amountFontWeight = FontWeight.ExtraBold
             )
         }
@@ -456,8 +456,6 @@ private fun CategoryAmountCard(
 private fun PercentText(
     amount: Double,
     totalAmount: Double,
-    selectedState: Boolean,
-    contrastColor: Color
 ) {
     Text(
         text = if (totalAmount != 0.0) {
@@ -466,7 +464,7 @@ private fun PercentText(
             stringResource(R.string.percent, "0")
         },
         style = UI.typo.nB2.style(
-            color = if (selectedState) contrastColor else MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.Normal
         )
     )
