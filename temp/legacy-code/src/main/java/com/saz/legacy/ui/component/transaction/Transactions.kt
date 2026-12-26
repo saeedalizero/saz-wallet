@@ -277,7 +277,7 @@ private fun LazyListScope.historySection(
                         HistoryDateDivider(
                             date = historyItem.date,
                             spacerTop = dateDividerMarginTop
-                                ?: if (it == history.firstOrNull()) 24.dp else 32.dp,
+                                ?: if (historyItem == history.firstOrNull()) 24.dp else 32.dp,
                             baseCurrency = baseData.baseCurrency,
                             income = historyItem.income,
                             expenses = historyItem.expenses
