@@ -9,12 +9,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -115,7 +120,12 @@ fun BoxWithConstraintsScope.EditBottomSheet(
     convertedAmount: Double? = null,
     convertedAmountCurrencyCode: String? = null,
     onSetTransactionType: (TransactionType) -> Unit = {},
+    contentScrollState: ScrollState? = null,
+    HeaderContent: @Composable ColumnScope.() -> Unit = {},
+    DetailsBeforeAccount: @Composable ColumnScope.() -> Unit = {},
+    DetailsAfterAccount: @Composable ColumnScope.() -> Unit = {},
 ) {
+    val sheetScrollState = contentScrollState ?: rememberScrollState()
     var accountPickerTarget by remember { mutableStateOf<AccountPickerTarget?>(null) }
     val rootView = LocalView.current
     var keyboardShown by remember { mutableStateOf(false) }
@@ -170,6 +180,8 @@ fun BoxWithConstraintsScope.EditBottomSheet(
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
+            .heightIn(max = maxHeight)
+            .verticalScroll(sheetScrollState)
             .statusBarsPadding()
             .padding(top = 24.dp)
 //            .drawColoredShadow(
@@ -217,7 +229,9 @@ fun BoxWithConstraintsScope.EditBottomSheet(
             onChooseDestination = { accountPickerTarget = AccountPickerTarget.Destination }
         )
 
-        val spacerAboveAmount = lerp(40, 16, percentCollapsed)
+        HeaderContent()
+
+        val spacerAboveAmount = lerp(28, 16, percentCollapsed)
         Spacer(Modifier.height(spacerAboveAmount.dp))
 
         if (type == TransactionType.TRANSFER && percentExpanded < 1f) {
@@ -247,6 +261,28 @@ fun BoxWithConstraintsScope.EditBottomSheet(
                 internalExpanded = true
             },
         )
+
+        DetailsBeforeAccount()
+
+        if (type != TransactionType.TRANSFER) {
+            Spacer(Modifier.height(16.dp))
+            Text(
+                modifier = Modifier.padding(start = 24.dp),
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(8.dp))
+            AccountSelector(
+                account = selectedAccount,
+                baseCurrency = accountBaseCurrency,
+                onClick = { accountPickerTarget = AccountPickerTarget.Source },
+                modifier = Modifier.padding(horizontal = 24.dp).testTag("from_account"),
+            )
+        }
+
+        DetailsAfterAccount()
 
         val lastSpacer = lerp(20f, 8f, percentCollapsed)
         if (lastSpacer > 0) {
@@ -543,25 +579,24 @@ private fun SheetHeader(
 
             Spacer(Modifier.height(20.dp))
 
-            Text(
-                modifier = Modifier.padding(start = 32.dp),
-                text = label,
-                style = UI.typo.b1.style(
-                    color = UI.colors.pureInverse,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-
-            Spacer(Modifier.height(if (type == TransactionType.TRANSFER) 8.dp else 16.dp))
-
-            AccountSelector(
-                account = selectedAccount,
-                baseCurrency = baseCurrency,
-                onClick = onChooseSource,
-                modifier = Modifier.padding(horizontal = 24.dp).testTag("from_account"),
-            )
-
             if (type == TransactionType.TRANSFER) {
+                Text(
+                    modifier = Modifier.padding(start = 32.dp),
+                    text = label,
+                    style = UI.typo.b1.style(
+                        color = UI.colors.pureInverse,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                )
+
+                Spacer(Modifier.height(8.dp))
+
+                AccountSelector(
+                    account = selectedAccount,
+                    baseCurrency = baseCurrency,
+                    onClick = onChooseSource,
+                    modifier = Modifier.padding(horizontal = 24.dp).testTag("from_account"),
+                )
                 Spacer(Modifier.height(24.dp))
 
                 Text(
