@@ -3,6 +3,7 @@ package com.saz.main
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -57,6 +58,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.saz.legacy.data.model.MainTab
 import com.saz.ui.R
@@ -133,7 +135,9 @@ fun BoxWithConstraintsScope.BottomBar(
         }
 
         Row(
-            modifier = Modifier.testTag("main_nav_bar"),
+            modifier = Modifier
+                .testTag("main_nav_bar")
+                .animateContentSize(animationSpec = bouncy<IntSize>()),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
