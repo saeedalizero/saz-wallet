@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   release:
-    if: \${{ github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message || '', 'Release v') }}
+    if: ${{ github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message || '', 'Release v') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -39,37 +39,37 @@ jobs:
         id: ver
         shell: bash
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          INPUT="\${{ github.event.inputs.version || 'auto' }}"
+          INPUT="${{ github.event.inputs.version || 'auto' }}"
           BASE=$(grep 'version-name =' gradle/libs.versions.toml | awk -F'"' '{print $2}')
           if [ "$INPUT" = "auto" ]; then
             LATEST=""
             while IFS= read -r TAG; do
-              SUFFIX="\${TAG#v$BASE}"
-              if [ "$TAG" = "v$BASE" ] || [[ "$SUFFIX" =~ ^\\.[0-9]+$ ]]; then
+              SUFFIX="${TAG#v$BASE}"
+              if [ "$TAG" = "v$BASE" ] || [[ "$SUFFIX" =~ ^\.[0-9]+$ ]]; then
                 LATEST="$TAG"
                 break
               fi
-            done < <(git tag --list "v\${BASE}*" --sort=-v:refname)
+            done < <(git tag --list "v${BASE}*" --sort=-v:refname)
 
             if [ -z "$LATEST" ]; then
               NAME="$BASE"
             else
-              SUFFIX="\${LATEST#v$BASE}"
+              SUFFIX="${LATEST#v$BASE}"
               if [ -z "$SUFFIX" ]; then
-                NAME="\${BASE}.1"
+                NAME="${BASE}.1"
               else
-                PATCH="\${SUFFIX#.}"
-                NAME="\${BASE}.$((PATCH + 1))"
+                PATCH="${SUFFIX#.}"
+                NAME="${BASE}.$((PATCH + 1))"
               fi
             fi
           else
             NAME="$INPUT"
           fi
 
-          if ! echo "$NAME" | grep -Eq '^[0-9]+\\.[0-9]+(\\.[0-9]+)?$'; then
+          if ! echo "$NAME" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$'; then
             echo "::error::Invalid semantic version: $NAME (use 0.1 or 0.1.1)"
             exit 1
           fi
@@ -80,7 +80,7 @@ jobs:
 
           BASE_CODE=$(grep 'version-code =' gradle/libs.versions.toml | awk -F'"' '{print $2}')
           PREVIOUS_MAX=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].body' | grep -Eo 'build [0-9]+' | awk '{print $2}' | sort -n | tail -n1 || true)
-          if [ -n "\${PREVIOUS_MAX:-}" ] && [ "$PREVIOUS_MAX" -gt "$BASE_CODE" ]; then
+          if [ -n "${PREVIOUS_MAX:-}" ] && [ "$PREVIOUS_MAX" -gt "$BASE_CODE" ]; then
             BASE_CODE="$PREVIOUS_MAX"
           fi
           NEW_CODE=$((BASE_CODE + 1))
@@ -90,14 +90,14 @@ jobs:
 
       - name: Check required private signing secrets
         env:
-          SIGNING_KEYSTORE: \${{ secrets.SIGNING_KEYSTORE }}
-          SIGNING_STORE_PASSWORD: \${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: \${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: \${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           for name in SIGNING_KEYSTORE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
-            if [ -z "\${!name}" ]; then
+            if [ -z "${!name}" ]; then
               echo "::error::Missing GitHub Actions secret: $name"
               echo "Add all four signing secrets in Settings > Secrets and variables > Actions."
               exit 1
@@ -108,8 +108,8 @@ jobs:
 
       - name: Set release version
         run: |
-          sed -i 's/version-name = ".*"/version-name = "\${{ steps.ver.outputs.name }}"/' gradle/libs.versions.toml
-          sed -i 's/version-code = ".*"/version-code = "\${{ steps.ver.outputs.code }}"/' gradle/libs.versions.toml
+          sed -i 's/version-name = ".*"/version-name = "${{ steps.ver.outputs.name }}"/' gradle/libs.versions.toml
+          sed -i 's/version-code = ".*"/version-code = "${{ steps.ver.outputs.code }}"/' gradle/libs.versions.toml
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -125,24 +125,24 @@ jobs:
 
       - name: Build signed release APK
         env:
-          SIGNING_STORE_PASSWORD: \${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: \${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: \${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-configuration-cache
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: \${{ steps.ver.outputs.tag }}
+          tag_name: ${{ steps.ver.outputs.tag }}
           target_commitish: main
-          name: "SAZ Wallet v\${{ steps.ver.outputs.name }}"
+          name: "SAZ Wallet v${{ steps.ver.outputs.name }}"
           generate_release_notes: true
-          prerelease: \${{ github.event.inputs.prerelease == 'true' }}
+          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
           files: app/build/outputs/apk/release/app-release.apk
           fail_on_unmatched_files: true
           draft: false
           body: |
-            **Version:** \${{ steps.ver.outputs.name }} (build \${{ steps.ver.outputs.code }})
+            **Version:** ${{ steps.ver.outputs.name }} (build ${{ steps.ver.outputs.code }})
 
             ### Install
             Download **app-release.apk** below and install it on your Android device (Android 6.0+).
