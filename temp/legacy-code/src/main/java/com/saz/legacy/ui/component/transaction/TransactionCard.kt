@@ -578,7 +578,7 @@ fun TypeAmountCurrency(
                     icon = R.drawable.ic_income,
                     containerColor = scheme.tertiaryContainer,
                     iconTint = scheme.onTertiaryContainer,
-                    textColor = scheme.tertiary
+                    textColor = scheme.onSurfaceVariant
                 )
             }
 
@@ -590,7 +590,7 @@ fun TypeAmountCurrency(
                             icon = R.drawable.ic_expense,
                             containerColor = scheme.secondaryContainer,
                             iconTint = scheme.onSecondaryContainer,
-                            textColor = scheme.secondary
+                            textColor = scheme.onSurfaceVariant
                         )
                     }
 
@@ -600,7 +600,7 @@ fun TypeAmountCurrency(
                             icon = R.drawable.ic_overdue,
                             containerColor = scheme.errorContainer,
                             iconTint = scheme.onErrorContainer,
-                            textColor = scheme.error
+                            textColor = scheme.onSurfaceVariant
                         )
                     }
 
@@ -610,7 +610,7 @@ fun TypeAmountCurrency(
                             icon = R.drawable.ic_expense,
                             containerColor = scheme.surfaceContainerHighest,
                             iconTint = scheme.onSurfaceVariant,
-                            textColor = scheme.onSurface
+                            textColor = scheme.onSurfaceVariant
                         )
                     }
                 }
@@ -622,7 +622,7 @@ fun TypeAmountCurrency(
                     icon = R.drawable.ic_transfer,
                     containerColor = scheme.primaryContainer,
                     iconTint = scheme.onPrimaryContainer,
-                    textColor = scheme.primary
+                    textColor = scheme.onSurfaceVariant
                 )
             }
         }

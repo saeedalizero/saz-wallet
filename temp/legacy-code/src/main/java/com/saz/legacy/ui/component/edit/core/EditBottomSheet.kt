@@ -35,8 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -570,25 +572,31 @@ private fun SheetHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 24.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(3.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
             ) {
                 TransactionTypeChoice(
                     type = TransactionType.INCOME,
                     selected = type == TransactionType.INCOME,
                     onClick = { onSetTransactionType(TransactionType.INCOME) },
+                    shape = RoundedCornerShape(topStart = 21.dp, bottomStart = 21.dp, topEnd = 4.dp, bottomEnd = 4.dp),
                     modifier = Modifier.weight(1f),
                 )
                 TransactionTypeChoice(
                     type = TransactionType.EXPENSE,
                     selected = type == TransactionType.EXPENSE,
                     onClick = { onSetTransactionType(TransactionType.EXPENSE) },
+                    shape = RoundedCornerShape(4.dp),
                     modifier = Modifier.weight(1f),
                 )
                 TransactionTypeChoice(
                     type = TransactionType.TRANSFER,
                     selected = type == TransactionType.TRANSFER,
                     onClick = { onSetTransactionType(TransactionType.TRANSFER) },
+                    shape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 21.dp, bottomEnd = 21.dp),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -643,6 +651,7 @@ private fun TransactionTypeChoice(
     type: TransactionType,
     selected: Boolean,
     onClick: () -> Unit,
+    shape: Shape,
     modifier: Modifier = Modifier,
 ) {
     val label = when (type) {
@@ -665,18 +674,17 @@ private fun TransactionTypeChoice(
         TransactionType.EXPENSE -> MaterialTheme.colorScheme.onErrorContainer
         TransactionType.TRANSFER -> MaterialTheme.colorScheme.onPrimaryContainer
     }
-    val container = if (selected) selectedContainer else MaterialTheme.colorScheme.surfaceContainerHigh
     val contentColor = if (selected) selectedContent else MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
         modifier = modifier.expressivePress(),
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = container,
+        shape = shape,
+        color = if (selected) selectedContainer else Color.Transparent,
         contentColor = contentColor,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 14.dp),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
