@@ -519,7 +519,6 @@ private fun BoxWithConstraintsScope.UI(
                 }
 
                 if (cloudSyncMode != SyncMode.OFF) {
-
                     SettingsPrimaryButton(
                         icon = Icons.Outlined.CloudOff,
                         text = stringResource(R.string.delete_cloud_backup),
