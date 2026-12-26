@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -56,7 +57,6 @@ import com.saz.legacy.utils.toLowerCaseLocal
 import com.saz.ui.R
 import com.saz.wallet.domain.data.SazCurrency
 import com.saz.wallet.ui.theme.modal.DURATION_MODAL_ANIM
-import java.util.Locale
 
 @Deprecated("Old design system. Use `:saz-design` and Material3")
 @Suppress("ParameterNaming")
@@ -118,7 +118,7 @@ fun CurrencyPicker(
         Spacer(Modifier.height(20.dp))
 
         CurrencyList(
-            searchQueryLowercase = searchTextFieldValue.text.lowercase(Locale.getDefault()),
+            searchQueryLowercase = searchTextFieldValue.text.lowercase(LocalLocale.current.platformLocale),
             selectedCurrency = selectedCurrency,
             lastItemSpacer = if (includeKeyboardShownInsetSpacer) {
                 keyboardShownInsetDp + lastItemSpacer
