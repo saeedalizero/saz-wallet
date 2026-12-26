@@ -349,7 +349,6 @@ private fun BoxWithConstraintsScope.UI(
             com.saz.design.system.AppearanceCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
-            }
         }
 
         item {
