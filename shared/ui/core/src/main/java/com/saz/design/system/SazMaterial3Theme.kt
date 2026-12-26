@@ -1,6 +1,7 @@
 package com.saz.design.system
 
 import android.os.Build
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import com.saz.design.system.colors.ColorShades
 import com.saz.design.system.colors.SazColors
+import com.saz.ui.component.BounceIndication
 
 /**
  * Material 3 Expressive theme for SAZ Wallet.
@@ -67,7 +69,9 @@ fun SazMaterial3Theme(
         typography = SazExpressiveTypography,
         shapes = SazExpressiveShapes,
     ) {
-        CompactDensity(enabled = SazThemeController.compactUi, content = content)
+        CompositionLocalProvider(LocalIndication provides BounceIndication) {
+            CompactDensity(enabled = SazThemeController.compactUi, content = content)
+        }
     }
 }
 

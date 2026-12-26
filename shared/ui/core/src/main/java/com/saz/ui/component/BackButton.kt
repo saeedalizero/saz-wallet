@@ -18,7 +18,7 @@ fun BackButton(
 ) {
     FilledTonalIconButton(
         shapes = IconButtonDefaults.shapes(),
-        modifier = modifier,
+        modifier = modifier.expressivePress(),
         onClick = onClick,
     ) {
         Icon(

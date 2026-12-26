@@ -52,7 +52,7 @@ fun SazSearchField(
         },
         trailingIcon = {
             if (value.text.isNotEmpty()) {
-                IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onValueChange(TextFieldValue("")) }) {
+                IconButton(modifier = Modifier.expressivePress(), shapes = IconButtonDefaults.shapes(), onClick = { onValueChange(TextFieldValue("")) }) {
                     Icon(
                         imageVector = Icons.Rounded.Clear,
                         contentDescription = stringResource(R.string.clear),
@@ -61,7 +61,7 @@ fun SazSearchField(
             }
         },
         singleLine = true,
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.largeIncreased,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(
             onSearch = {

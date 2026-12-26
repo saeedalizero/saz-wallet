@@ -43,6 +43,7 @@ import com.saz.importdata.csvimport.flow.ImportResultUI
 import com.saz.navigation.CSVScreen
 import com.saz.onboarding.viewmodel.OnboardingViewModel
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import kotlin.math.abs
 
 @Composable
@@ -147,7 +148,7 @@ private fun ImportButton(
         shapes = ButtonDefaults.shapes(),
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp),
+            .height(48.dp).expressivePress(),
         onClick = {
             sazContext.openFile {
                 onFilePick(it)
@@ -221,7 +222,7 @@ private fun CSVCell(
     Text(
         modifier = Modifier
             .width(140.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outline)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
             .thenIf(even) {
                 this.background(medium)
             }
@@ -254,7 +255,7 @@ private fun <M> LazyListScope.mappingRow(
                         status.success -> MaterialTheme.colorScheme.tertiary
                         else -> MaterialTheme.colorScheme.outlineVariant
                     },
-                    shape = RoundedCornerShape(4.dp),
+                    shape = RoundedCornerShape(20.dp),
                 )
                 .padding(vertical = 8.dp, horizontal = 8.dp)
         ) {
@@ -413,7 +414,7 @@ private fun AmountMetadata(
         color = MaterialTheme.colorScheme.onSurface
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Button(shapes = ButtonDefaults.shapes(), onClick = {
+        Button(modifier = Modifier.expressivePress(), shapes = ButtonDefaults.shapes(), onClick = {
             onMetaChange(
                 when {
                     multiplier < 0 -> multiplier * 10
@@ -435,7 +436,7 @@ private fun AmountMetadata(
             color = MaterialTheme.colorScheme.primary,
         )
         Spacer8(horizontal = true)
-        Button(shapes = ButtonDefaults.shapes(), onClick = {
+        Button(modifier = Modifier.expressivePress(), shapes = ButtonDefaults.shapes(), onClick = {
             onMetaChange(
                 when {
                     multiplier == -10 -> 1
@@ -518,7 +519,8 @@ fun LabelContainsField(
                 textField = it
                 onValueChange(it.text)
             },
-            singleLine = true
+            singleLine = true,
+            shape = MaterialTheme.shapes.large,
         )
     }
 }
@@ -556,6 +558,7 @@ private fun EnabledButton(
     onClick: () -> Unit,
 ) {
     Button(
+        modifier = Modifier.expressivePress(),
         shapes = ButtonDefaults.shapes(),
         colors = if (enabled) {
             ButtonDefaults.buttonColors()
@@ -675,7 +678,7 @@ private fun LazyListScope.continueButton(
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .height(48.dp).expressivePress(),
             enabled = enabled,
             onClick = {
                 onEvent(CSVEvent.Continue)

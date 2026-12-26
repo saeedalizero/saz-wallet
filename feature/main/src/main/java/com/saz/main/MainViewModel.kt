@@ -43,7 +43,7 @@ class MainViewModel @Inject constructor(
 
     fun start(screen: MainScreen) {
         nav.onBackPressed[screen] = {
-            if (sazContext.mainTab == MainTab.ACCOUNTS) {
+            if (sazContext.mainTab != MainTab.HOME) {
                 sazContext.selectMainTab(MainTab.HOME)
                 true
             } else {

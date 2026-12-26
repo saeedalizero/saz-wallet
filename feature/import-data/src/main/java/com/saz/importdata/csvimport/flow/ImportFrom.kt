@@ -32,6 +32,7 @@ import com.saz.navigation.CSVScreen
 import com.saz.navigation.navigation
 import com.saz.onboarding.components.OnboardingToolbar
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.ui.theme.components.SazIcon
 
 @ExperimentalFoundationApi
@@ -69,7 +70,7 @@ fun BoxWithConstraintsScope.ImportFrom(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp).expressivePress(),
                 onClick = {
                     nav.navigateTo(CSVScreen(launchedFromOnboarding))
                 }
@@ -119,7 +120,7 @@ private fun ImportOption(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp).expressivePress(),
         onClick = { onImportFrom(importType) }
     ) {
         Row(

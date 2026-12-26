@@ -47,7 +47,7 @@ fun AgreementCheckBox(
                 role = Role.Checkbox,
                 onValueChange = { onClick() },
             ),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.largeIncreased,
         color = containerColor,
     ) {
         Row(

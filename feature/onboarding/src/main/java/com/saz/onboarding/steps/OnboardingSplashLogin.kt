@@ -62,6 +62,7 @@ import com.saz.legacy.utils.toDensityDp
 import com.saz.legacy.utils.toDensityPx
 import com.saz.onboarding.OnboardingState
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import kotlin.math.roundToInt
 
 @Composable
@@ -325,7 +326,7 @@ private fun LocalAccountExplanation() {
         modifier = Modifier
             .padding(horizontal = 24.dp)
             .fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
     ) {
         Column(
@@ -441,7 +442,7 @@ private fun LoginButton(
         modifier = Modifier
             .padding(horizontal = 24.dp)
             .fillMaxWidth()
-            .height(56.dp),
+            .height(56.dp).expressivePress(),
     ) {
         Icon(
             painter = painterResource(id = icon),

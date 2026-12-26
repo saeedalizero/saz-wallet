@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.saz.base.time.TimeConverter
 import com.saz.base.time.TimeProvider
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -141,7 +142,7 @@ class AndroidDateTimePicker @Inject constructor(
     ) {
         Button(
             shapes = ButtonDefaults.shapes(),
-            modifier = modifier,
+            modifier = modifier.expressivePress(),
             onClick = onClick
         ) {
             Text(text = stringResource(R.string.select))

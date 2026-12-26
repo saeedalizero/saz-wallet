@@ -35,6 +35,7 @@ import com.saz.legacy.SazWalletPreview
 import com.saz.navigation.navigation
 import com.saz.onboarding.components.OnboardingProgressSlider
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.ui.theme.components.CloseButton
 
 @Composable
@@ -105,8 +106,8 @@ fun OnboardingType(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth()
-                .height(56.dp),
-            shape = MaterialTheme.shapes.large,
+                .height(56.dp).expressivePress(),
+            shape = MaterialTheme.shapes.largeIncreased,
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_export_csv),
@@ -127,8 +128,8 @@ fun OnboardingType(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth()
-                .height(56.dp),
-            shape = MaterialTheme.shapes.large,
+                .height(56.dp).expressivePress(),
+            shape = MaterialTheme.shapes.largeIncreased,
         ) {
             Icon(
                 imageVector = Icons.Rounded.CloudSync,
@@ -149,8 +150,8 @@ fun OnboardingType(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth()
-                .height(56.dp),
-            shape = MaterialTheme.shapes.large,
+                .height(56.dp).expressivePress(),
+            shape = MaterialTheme.shapes.largeIncreased,
         ) {
             Text(
                 text = stringResource(R.string.start_fresh),
@@ -169,7 +170,7 @@ private fun WarningCard(modifier: Modifier = Modifier) {
         modifier = modifier
             .padding(horizontal = 24.dp)
             .fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
     ) {
         Row(

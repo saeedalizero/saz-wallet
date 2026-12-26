@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.saz.legacy.SazWalletPreview
 import com.saz.navigation.navigation
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.domain.data.SazCurrency
 import com.saz.wallet.ui.theme.components.BackButton
 import com.saz.wallet.ui.theme.components.CurrencyPicker
@@ -98,7 +99,7 @@ fun BoxWithConstraintsScope.OnboardingSetCurrency(
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
             .padding(bottom = 20.dp)
-            .height(56.dp),
+            .height(56.dp).expressivePress(),
     ) {
         Text(
             text = stringResource(R.string.set),

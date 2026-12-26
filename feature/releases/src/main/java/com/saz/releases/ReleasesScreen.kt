@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.saz.navigation.navigation
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 
 @Composable
 fun ReleasesScreenImpl() {
@@ -137,7 +138,7 @@ private fun ReleaseInfoCard(
     val browser = LocalUriHandler.current
 
     OutlinedCard(
-        modifier = modifier,
+        modifier = modifier.expressivePress(),
         onClick = {
             browser.openUri(releaseInfo.releaseUrl)
         }
@@ -215,6 +216,7 @@ private fun ReleasesErrorState(
             color = MaterialTheme.colorScheme.error
         )
         ElevatedButton(
+            modifier = Modifier.expressivePress(),
             shapes = ButtonDefaults.shapes(),
             onClick = onClick
         ) {
@@ -229,7 +231,7 @@ private fun GitHubButton(
     onClick: () -> Unit
 ) {
     FloatingActionButton(
-        modifier = modifier,
+        modifier = modifier.expressivePress(),
         onClick = onClick,
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary

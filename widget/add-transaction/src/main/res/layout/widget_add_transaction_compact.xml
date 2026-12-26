@@ -25,25 +25,34 @@
 
         <ImageView
             android:id="@+id/ivIncome"
+            android:background="@drawable/widget_action_tile"
+            android:padding="6dp"
+            android:scaleType="fitCenter"
             android:layout_width="0dp"
             android:layout_weight="1"
-            android:layout_height="48dp"
+            android:layout_height="56dp"
             android:src="@drawable/ic_widget_income" />
 
 
         <ImageView
             android:id="@+id/ivExpense"
+            android:background="@drawable/widget_action_tile"
+            android:padding="6dp"
+            android:scaleType="fitCenter"
             android:layout_width="0dp"
             android:layout_weight="1"
-            android:layout_height="48dp"
+            android:layout_height="56dp"
             android:src="@drawable/ic_widget_expense" />
 
 
         <ImageView
             android:id="@+id/ivTransfer"
+            android:background="@drawable/widget_action_tile"
+            android:padding="6dp"
+            android:scaleType="fitCenter"
             android:layout_width="0dp"
             android:layout_weight="1"
-            android:layout_height="48dp"
+            android:layout_height="56dp"
             android:src="@drawable/ic_widget_transfer" />
     </LinearLayout>
 

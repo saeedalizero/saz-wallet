@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 
 @Composable
 fun AgreeButton(
@@ -21,8 +22,8 @@ fun AgreeButton(
     Button(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp),
-        shape = MaterialTheme.shapes.large,
+            .height(56.dp).expressivePress(),
+        shape = MaterialTheme.shapes.largeIncreased,
         enabled = enabled,
         onClick = onClick,
     ) {

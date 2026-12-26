@@ -28,8 +28,8 @@ fun SazCloseButton(
         )
     }
     if (tonal) {
-        FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = onClick, modifier = modifier, content = icon)
+        FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = onClick, modifier = modifier.expressivePress(), content = icon)
     } else {
-        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClick, modifier = modifier, content = icon)
+        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClick, modifier = modifier.expressivePress(), content = icon)
     }
 }

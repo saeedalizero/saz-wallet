@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.saz.legacy.SazWalletPreview
 import com.saz.ui.R
 import com.saz.ui.component.SazBottomActionBar
+import com.saz.ui.component.expressivePress
 
 @Composable
 fun BoxWithConstraintsScope.PlannedPaymentsBottomBar(
@@ -33,7 +34,7 @@ fun BoxWithConstraintsScope.PlannedPaymentsBottomBar(
         Button(
             shapes = ButtonDefaults.shapes(),
             onClick = onAdd,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).expressivePress()
         ) {
             Icon(
                 imageVector = Icons.Rounded.Add,

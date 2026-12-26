@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.saz.legacy.SazWalletPreview
 import com.saz.ui.R
 import com.saz.ui.component.SazBottomActionBar
+import com.saz.ui.component.expressivePress
 
 @Composable
 internal fun BoxWithConstraintsScope.CategoriesBottomBar(
@@ -27,7 +28,7 @@ internal fun BoxWithConstraintsScope.CategoriesBottomBar(
         Button(
             shapes = ButtonDefaults.shapes(),
             onClick = onAddCategory,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).expressivePress()
         ) {
             Icon(
                 imageVector = Icons.Rounded.Add,

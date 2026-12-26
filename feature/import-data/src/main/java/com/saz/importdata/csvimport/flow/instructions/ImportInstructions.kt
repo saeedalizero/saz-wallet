@@ -41,6 +41,7 @@ import com.saz.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.saz.navigation.navigation
 import com.saz.onboarding.components.OnboardingToolbar
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.ui.theme.components.SazIcon
 
 @ExperimentalFoundationApi
@@ -199,7 +200,7 @@ fun InstructionButton(
     onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier,
+        modifier = modifier.expressivePress(),
         onClick = onClick
     ) {
         Row(
@@ -260,7 +261,7 @@ fun UploadFileStep(
         shapes = ButtonDefaults.shapes(),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp).expressivePress(),
         onClick = onUploadClick
     ) {
         Icon(

@@ -8,6 +8,8 @@ android {
 
 dependencies {
     implementation(projects.feature.accounts)
+    implementation(projects.feature.categories)
+    implementation(projects.feature.settings)
     implementation(projects.feature.home)
     implementation(projects.shared.base)
     implementation(projects.shared.data.core)

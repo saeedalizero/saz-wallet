@@ -1,6 +1,5 @@
 build:
-  # The current baseline emits 69 weighted legacy findings; keep a small budget while those are cleaned up.
-  maxIssues: 75
+  maxIssues: 0
   excludeCorrectable: false
   weights:
     # complexity: 2
@@ -1103,7 +1102,7 @@ Compose:
   ViewModelInjection:
     active: false
 
-IvyExplicit:
+SazExplicit:
   DataClassFunctions:
     active: true
   DataClassDefaultValues:

@@ -37,6 +37,7 @@ import com.saz.legacy.sazWalletCtx
 import com.saz.navigation.SazPreview
 import com.saz.navigation.navigation
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
@@ -82,8 +83,8 @@ fun CustomerJourneyCard(
         onClick = onCTA,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = SazSpacing.screenGutter),
-        shape = MaterialTheme.shapes.large,
+            .padding(horizontal = SazSpacing.screenGutter).expressivePress(),
+        shape = MaterialTheme.shapes.largeIncreased,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = onContainer,
@@ -105,7 +106,7 @@ fun CustomerJourneyCard(
 
                 if (cardData.hasDismiss) {
                     Spacer(Modifier.width(8.dp))
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDismiss) {
+                    IconButton(modifier = Modifier.expressivePress(), shapes = IconButtonDefaults.shapes(), onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.close),
@@ -132,7 +133,7 @@ fun CustomerJourneyCard(
                     modifier = Modifier
                         .align(Alignment.End)
                         .padding(end = 8.dp)
-                        .testTag("cta_prompt_${cardData.id}"),
+                        .testTag("cta_prompt_${cardData.id}").expressivePress(),
                     onClick = onCTA,
                 ) {
                     Icon(

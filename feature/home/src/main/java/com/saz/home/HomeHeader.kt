@@ -66,6 +66,7 @@ import com.saz.navigation.PieChartStatisticScreen
 import com.saz.navigation.navigation
 import com.saz.ui.R
 import com.saz.ui.component.SazLoadingIndicator
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.ui.theme.components.BalanceRowMini
 import com.saz.wallet.ui.theme.wallet.AmountCurrencyB1Row
 import kotlin.math.absoluteValue
@@ -192,6 +193,7 @@ private fun HeaderStickyRow(
                 BalanceRowMini(
                     modifier = Modifier
                         .alpha(alpha = 1f - percentExpanded)
+                        .expressivePress()
                         .clickableNoIndication(rememberInteractionSource()) {
                             if (hideBalance) {
                                 onHiddenBalanceClick()
@@ -232,7 +234,7 @@ private fun HeaderStickyRow(
                 shapes = IconButtonDefaults.shapes(),
                 onClick = onManualSync,
                 enabled = !syncing,
-                modifier = Modifier.testTag("home_manual_sync"),
+                modifier = Modifier.testTag("home_manual_sync").expressivePress(),
             ) {
                 if (syncing) {
                     SazLoadingIndicator(modifier = Modifier.size(20.dp))
@@ -250,7 +252,7 @@ private fun HeaderStickyRow(
         IconButton(
             shapes = IconButtonDefaults.shapes(),
             onClick = onOpenMoreMenu,
-            modifier = Modifier.testTag("home_more_menu_arrow"),
+            modifier = Modifier.testTag("home_more_menu_arrow").expressivePress(),
         ) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
@@ -271,7 +273,7 @@ private fun PeriodButton(
     OutlinedButton(
         shapes = ButtonDefaults.shapes(),
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minWidth = 130.dp),
+        modifier = modifier.defaultMinSize(minWidth = 130.dp).expressivePress(),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
     ) {
         Icon(
@@ -330,6 +332,7 @@ fun CashFlowInfo(
 
         ExpressiveBalanceRow(
             modifier = Modifier
+                .expressivePress()
                 .clickableNoIndication(rememberInteractionSource()) {
                     if (hideBalance) {
                         onHiddenBalanceClick()

@@ -47,7 +47,7 @@ fun RowScope.SazSegment(
         onCheckedChange = { onClick() },
         modifier = modifier
             .weight(1f)
-            .semantics { role = Role.RadioButton },
+            .semantics { role = Role.RadioButton }.expressivePress(),
         shapes = when (index) {
             0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
             count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()

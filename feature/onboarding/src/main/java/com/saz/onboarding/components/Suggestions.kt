@@ -19,6 +19,7 @@ import com.saz.design.l0_system.Purple
 import com.saz.legacy.SazWalletComponentPreview
 import com.saz.legacy.datamodel.Account
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.saz.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.saz.wallet.ui.theme.Green
@@ -71,6 +72,7 @@ private fun Suggestion(
     onClick: () -> Unit
 ) {
     AssistChip(
+        modifier = Modifier.expressivePress(),
         onClick = onClick,
         label = { Text(text = name) },
         leadingIcon = {
@@ -88,6 +90,7 @@ private fun AddNewButton(
     onClick: () -> Unit
 ) {
     AssistChip(
+        modifier = Modifier.expressivePress(),
         onClick = onClick,
         label = { Text(text = stringResource(R.string.add_new)) },
         leadingIcon = {

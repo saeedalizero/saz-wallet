@@ -26,6 +26,7 @@ import com.saz.legacy.utils.format
 import com.saz.navigation.CSVScreen
 import com.saz.navigation.navigation
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.ui.theme.components.BackButton
 import kotlinx.collections.immutable.persistentListOf
 
@@ -110,7 +111,7 @@ fun ImportResultUI(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp).expressivePress(),
                 onClick = {
                     nav.navigateTo(CSVScreen(launchedFromOnboarding = launchedFromOnboarding))
                 }
@@ -131,7 +132,7 @@ fun ImportResultUI(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp).expressivePress(),
             onClick = onFinish,
         ) {
             Text(
@@ -147,7 +148,7 @@ fun ImportResultUI(
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 24.dp).expressivePress(),
                 onClick = onTryAgain,
                 enabled = true
             ) {

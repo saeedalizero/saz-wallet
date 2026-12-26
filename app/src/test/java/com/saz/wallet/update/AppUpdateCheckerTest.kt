@@ -13,21 +13,18 @@ class AppUpdateCheckerTest {
         "https://github.com/saeedalizero/saz-wallet/releases/download/v1.0.9/app-release.apk"
     private val pageUrl = "https://github.com/saeedalizero/saz-wallet/releases/tag/v1.0.9"
 
-    @Suppress("LongParameterList")
     private fun release(
         tag: String = "v1.0.9",
         draft: Boolean = false,
         prerelease: Boolean = false,
         htmlUrl: String = pageUrl,
         assets: List<AssetDto> = listOf(AssetDto("app-release.apk", apkUrl)),
-        body: String = "",
     ) = ReleaseDto(
         tagName = tag,
         htmlUrl = htmlUrl,
         draft = draft,
         prerelease = prerelease,
         assets = assets,
-        body = body,
     )
 
     @Test
@@ -37,31 +34,6 @@ class AppUpdateCheckerTest {
             currentVersion = "1.0.8",
             downloadUrl = apkUrl,
         )
-    }
-
-    @Test
-    fun `uses the Android build code when version series changes`() {
-        pickUpdate(
-            release(
-                tag = "v0.1",
-                prerelease = true,
-                body = "**Version:** 0.1 (build 227)"
-            ),
-            currentVersionName = "1.0.17",
-            skippedVersion = null,
-            currentVersionCode = 226,
-        )?.version shouldBe "0.1"
-
-        pickUpdate(
-            release(
-                tag = "v0.1",
-                prerelease = true,
-                body = "**Version:** 0.1 (build 227)"
-            ),
-            currentVersionName = "1.0.17",
-            skippedVersion = null,
-            currentVersionCode = 227,
-        ).shouldBeNull()
     }
 
     @Test
@@ -84,18 +56,9 @@ class AppUpdateCheckerTest {
     }
 
     @Test
-    fun `never offers drafts but does offer a newer pre-release`() {
+    fun `never offers drafts or pre-releases`() {
         pickUpdate(release(draft = true), "1.0.8", null).shouldBeNull()
-        pickUpdate(
-            release(
-                tag = "v0.1",
-                prerelease = true,
-                body = "**Version:** 0.1 (build 227)"
-            ),
-            currentVersionName = "1.0.17",
-            skippedVersion = null,
-            currentVersionCode = 226,
-        )?.version shouldBe "0.1"
+        pickUpdate(release(prerelease = true), "1.0.8", null).shouldBeNull()
     }
 
     @Test

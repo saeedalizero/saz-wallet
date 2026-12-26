@@ -33,8 +33,8 @@ fun OpenSourceCard(
 ) {
     val uriHandler = LocalUriHandler.current
     ElevatedCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        modifier = modifier.fillMaxWidth().expressivePress(),
+        shape = MaterialTheme.shapes.largeIncreased,
         onClick = {
             uriHandler.openUri(SazWalletGitHubRepoUrl)
         }

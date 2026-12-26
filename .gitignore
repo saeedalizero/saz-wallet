@@ -67,7 +67,7 @@ captures/
 # Keystore files: never commit a release key. The shared debug key is the one exception.
 *.jks
 *.keystore
-# Signing keystores are never committed
+!debug.jks
 
 # External native build folder generated in Android Studio 2.2 and later
 .externalNativeBuild

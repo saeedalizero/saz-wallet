@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.saz.ui.R
+import com.saz.ui.component.ExpressiveSwitch
 
 /**
  * Self-contained Material 3 "Appearance" control: a system-color (Material You) switch, a compact
@@ -89,7 +90,7 @@ fun AppearanceCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(
+                ExpressiveSwitch(
                     checked = SazThemeController.useDynamicColor,
                     onCheckedChange = null,
                 )
@@ -117,7 +118,7 @@ fun AppearanceCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(
+            ExpressiveSwitch(
                 checked = SazThemeController.compactUi,
                 onCheckedChange = null,
             )
