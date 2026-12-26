@@ -75,6 +75,7 @@ import com.saz.ui.component.SazConfirmDialog
 import com.saz.ui.component.SazLoadingIndicator
 import com.saz.ui.component.SazSegment
 import com.saz.ui.component.SazSegmentedRow
+import com.saz.ui.component.expressivePress
 import com.saz.ui.sync.text
 import kotlinx.coroutines.launch
 import java.text.DateFormat
@@ -209,6 +210,7 @@ private fun CloudSyncUi(
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
         )
 
         Spacer(Modifier.height(12.dp))
@@ -239,7 +241,7 @@ private fun CloudSyncUi(
                 autoCorrectEnabled = false,
             ),
             trailingIcon = {
-                IconButton(shapes = IconButtonDefaults.shapes(), onClick = { tokenVisible = !tokenVisible }) {
+                IconButton(modifier = Modifier.expressivePress(), shapes = IconButtonDefaults.shapes(), onClick = { tokenVisible = !tokenVisible }) {
                     Icon(
                         imageVector = if (tokenVisible) {
                             Icons.Outlined.VisibilityOff
@@ -257,6 +259,7 @@ private fun CloudSyncUi(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
         )
 
         Spacer(Modifier.height(12.dp))
@@ -267,7 +270,7 @@ private fun CloudSyncUi(
             shapes = ButtonDefaults.shapes(),
             onClick = { onEvent(CloudSyncEvent.Save) },
             enabled = state.canSave && !state.busy,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().expressivePress(),
         ) {
             Text(stringResource(R.string.cloud_sync_save))
         }
@@ -352,6 +355,7 @@ private fun QuickAddCard(state: CloudSyncState, onEvent: (CloudSyncEvent) -> Uni
                 ),
                 trailingIcon = {
                     IconButton(
+                        modifier = Modifier.expressivePress(),
                         shapes = IconButtonDefaults.shapes(),
                         onClick = {
                             scope.launch {
@@ -372,10 +376,12 @@ private fun QuickAddCard(state: CloudSyncState, onEvent: (CloudSyncEvent) -> Uni
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
             )
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
+                    modifier = Modifier.expressivePress(),
                     shapes = ButtonDefaults.shapes(),
                     onClick = { onEvent(CloudSyncEvent.QuickAdd(connection)) },
                     enabled = connection.isNotBlank() && !state.busy,
@@ -499,7 +505,7 @@ private fun GuideCard(onOpenUpstash: () -> Unit) {
                 modifier = Modifier.padding(top = 6.dp),
             )
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onOpenUpstash) {
+            OutlinedButton(modifier = Modifier.expressivePress(), shapes = ButtonDefaults.shapes(), onClick = onOpenUpstash) {
                 Text(stringResource(R.string.cloud_sync_open_upstash))
             }
         }
@@ -510,6 +516,7 @@ private fun GuideCard(onOpenUpstash: () -> Unit) {
 private fun TestRow(state: CloudSyncState, onEvent: (CloudSyncEvent) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(
+            modifier = Modifier.expressivePress(),
             shapes = ButtonDefaults.shapes(),
             onClick = { onEvent(CloudSyncEvent.TestConnection) },
             enabled = state.url.isNotBlank() && state.token.isNotBlank() && !state.busy,
@@ -590,7 +597,7 @@ private fun ColumnScope.ConfiguredSection(state: CloudSyncState, onEvent: (Cloud
             shapes = ButtonDefaults.shapes(),
             onClick = { onEvent(CloudSyncEvent.SyncNow) },
             enabled = !state.busy,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).expressivePress(),
         ) {
             Text(stringResource(R.string.cloud_sync_now))
         }
@@ -598,7 +605,7 @@ private fun ColumnScope.ConfiguredSection(state: CloudSyncState, onEvent: (Cloud
             shapes = ButtonDefaults.shapes(),
             onClick = { confirmRestore = true },
             enabled = !state.busy,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).expressivePress(),
         ) {
             Text(stringResource(R.string.cloud_sync_restore))
         }
@@ -696,7 +703,7 @@ private fun ColumnScope.OnboardingRestoreSection(
                 shapes = ButtonDefaults.shapes(),
                 onClick = { onEvent(CloudSyncEvent.OnboardingRestore) },
                 enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().expressivePress(),
             ) {
                 Text(stringResource(R.string.cloud_sync_restore_sync_from_it))
             }
@@ -705,7 +712,7 @@ private fun ColumnScope.OnboardingRestoreSection(
                 shapes = ButtonDefaults.shapes(),
                 onClick = { onEvent(CloudSyncEvent.OnboardingStartFresh) },
                 enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().expressivePress(),
             ) {
                 Text(stringResource(R.string.cloud_sync_start_fresh))
             }
@@ -723,7 +730,7 @@ private fun ColumnScope.OnboardingRestoreSection(
                 shapes = ButtonDefaults.shapes(),
                 onClick = { onEvent(CloudSyncEvent.OnboardingStartFresh) },
                 enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().expressivePress(),
             ) {
                 Text(stringResource(R.string.cloud_sync_continue))
             }

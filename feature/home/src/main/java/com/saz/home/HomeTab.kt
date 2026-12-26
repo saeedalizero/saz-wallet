@@ -76,6 +76,7 @@ import com.saz.navigation.SazPreview
 import com.saz.navigation.navigation
 import com.saz.navigation.screenScopedViewModel
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.ui.rememberScrollPositionListState
 import com.saz.ui.sync.text
 import com.saz.wallet.domain.data.SazCurrency
@@ -410,7 +411,7 @@ private fun CloudSyncErrorCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDismiss) {
+                IconButton(modifier = Modifier.expressivePress(), shapes = IconButtonDefaults.shapes(), onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.close),

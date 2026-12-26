@@ -26,6 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.saz.legacy.SazWalletPreview
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.ui.theme.Blue
 
 @Composable
@@ -42,7 +43,7 @@ internal fun BoxWithConstraintsScope.LoanBottomBar(
     ) {
         FloatingActionButton(
             onClick = onAdd,
-            modifier = Modifier.padding(end = 16.dp, bottom = 16.dp)
+            modifier = Modifier.padding(end = 16.dp, bottom = 16.dp).expressivePress()
         ) {
             Icon(
                 imageVector = Icons.Rounded.Add,

@@ -46,11 +46,9 @@ import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -84,6 +82,8 @@ import com.saz.navigation.ReleasesScreen
 import com.saz.navigation.navigation
 import com.saz.navigation.screenScopedViewModel
 import com.saz.ui.R
+import com.saz.ui.component.ExpressiveSwitch
+import com.saz.ui.component.LocalIsMainTab
 import com.saz.wallet.domain.data.SazCurrency
 import com.saz.wallet.ui.theme.Gradient
 import com.saz.wallet.ui.theme.components.SazToolbar
@@ -219,6 +219,7 @@ private fun BoxWithConstraintsScope.UI(
         stickyHeader {
             SazToolbar(
                 onBack = { nav.onBackPressed() },
+                showBack = !LocalIsMainTab.current,
             ) {
                 Spacer(Modifier.weight(1f))
 
@@ -227,7 +228,7 @@ private fun BoxWithConstraintsScope.UI(
                     modifier = Modifier.clickable {
                         nav.navigateTo(ReleasesScreen)
                     },
-                    text = rootScreen.buildVersionName,
+                    text = "${rootScreen.buildVersionName} (${rootScreen.buildVersionCode})",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -519,6 +520,7 @@ private fun BoxWithConstraintsScope.UI(
                 }
 
                 if (cloudSyncMode != SyncMode.OFF) {
+
                     SettingsPrimaryButton(
                         icon = Icons.Outlined.CloudOff,
                         text = stringResource(R.string.delete_cloud_backup),
@@ -741,20 +743,9 @@ private fun AppSwitch(
 
         Spacer(Modifier.width(12.dp))
 
-        Switch(
+        ExpressiveSwitch(
             checked = lockApp,
-            onCheckedChange = null,
-            thumbContent = if (lockApp) {
-                {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
-                    )
-                }
-            } else {
-                null
-            }
+            onCheckedChange = null
         )
 
         Spacer(Modifier.width(16.dp))

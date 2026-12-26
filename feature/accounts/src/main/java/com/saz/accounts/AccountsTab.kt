@@ -62,6 +62,7 @@ import com.saz.navigation.TransactionsScreen
 import com.saz.navigation.navigation
 import com.saz.navigation.screenScopedViewModel
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.ui.rememberScrollPositionListState
 import com.saz.wallet.ui.theme.components.BalanceRow
 import com.saz.wallet.ui.theme.components.BalanceRowMini
@@ -326,8 +327,8 @@ private fun AccountCard(
         onClick = onClick,
         modifier = Modifier
             .padding(horizontal = 16.dp)
-            .fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+            .fillMaxWidth().expressivePress(),
+        shape = MaterialTheme.shapes.largeIncreased,
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
@@ -423,6 +424,7 @@ private fun AccountHeader(
         BalanceRow(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
+                .expressivePress()
                 .clickableNoIndication(rememberInteractionSource()) {
                     onBalanceClick()
                 },
@@ -440,6 +442,7 @@ private fun AccountHeader(
             BalanceRowMini(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
+                    .expressivePress()
                     .clickableNoIndication(rememberInteractionSource()) {
                         onBalanceClick()
                     }

@@ -23,9 +23,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,6 +70,8 @@ import com.saz.navigation.TransactionsScreen
 import com.saz.navigation.navigation
 import com.saz.navigation.screenScopedViewModel
 import com.saz.ui.R
+import com.saz.ui.component.LocalIsMainTab
+import com.saz.ui.component.expressivePress
 import com.saz.ui.rememberScrollPositionListState
 import com.saz.wallet.domain.data.SortOrder
 import com.saz.wallet.ui.theme.Green
@@ -146,6 +152,26 @@ private fun BoxWithConstraintsScope.UI(
 
                 Spacer(Modifier.weight(1f))
 
+                if (LocalIsMainTab.current) {
+                    FilledIconButton(
+                        modifier = Modifier.expressivePress(),
+                        shapes = IconButtonDefaults.shapes(),
+                        onClick = {
+                            onEvent(
+                                CategoriesScreenEvent.OnCategoryModalVisible(
+                                    CategoryModalData(category = null)
+                                )
+                            )
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.add_category)
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+
                 CircleButtonFilled(
                     icon = R.drawable.ic_sort_by_alpha_24,
                     onClick = {
@@ -192,7 +218,8 @@ private fun BoxWithConstraintsScope.UI(
             Spacer(Modifier.height(150.dp)) // scroll hack
         }
     }
-    CategoriesBottomBar(
+    // As a tab the floating bar owns the bottom edge; "add category" moves to the header.
+    if (!LocalIsMainTab.current) CategoriesBottomBar(
         onAddCategory = {
             onEvent(
                 CategoriesScreenEvent.OnCategoryModalVisible(
@@ -280,9 +307,9 @@ private fun DefaultCategoryCard(
     Card(
         modifier = Modifier
             .padding(horizontal = 16.dp)
-            .fillMaxWidth(),
+            .fillMaxWidth().expressivePress(),
         onClick = onClick,
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.largeIncreased,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
@@ -321,9 +348,9 @@ private fun CompactCategoryCard(
     Card(
         modifier = Modifier
             .padding(horizontal = 16.dp)
-            .fillMaxWidth(),
+            .fillMaxWidth().expressivePress(),
         onClick = onClick,
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.largeIncreased,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
@@ -641,7 +668,7 @@ private fun SelectTypeButton(
             .clip(MaterialTheme.shapes.large)
             .background(
                 color = containerColor,
-                shape = MaterialTheme.shapes.large
+                shape = MaterialTheme.shapes.largeIncreased
             )
             .clickable {
                 onClick()

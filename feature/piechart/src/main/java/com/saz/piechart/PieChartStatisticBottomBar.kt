@@ -22,6 +22,7 @@ import com.saz.design.system.income
 import com.saz.design.system.onIncome
 import com.saz.ui.R
 import com.saz.ui.component.SazBottomActionBar
+import com.saz.ui.component.expressivePress
 
 @Composable
 fun BoxWithConstraintsScope.PieChartStatisticBottomBar(
@@ -40,7 +41,7 @@ fun BoxWithConstraintsScope.PieChartStatisticBottomBar(
         Button(
             shapes = ButtonDefaults.shapes(),
             onClick = { onAdd(type) },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).expressivePress(),
             colors = if (isIncome) {
                 ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.income,

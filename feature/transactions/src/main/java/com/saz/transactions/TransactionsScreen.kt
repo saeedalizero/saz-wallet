@@ -73,6 +73,7 @@ import com.saz.navigation.TransactionsScreen
 import com.saz.navigation.navigation
 import com.saz.navigation.screenScopedViewModel
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.ui.rememberScrollPositionListState
 import com.saz.wallet.domain.pure.data.IncomeExpensePair
 import com.saz.wallet.ui.theme.GreenDark
@@ -638,6 +639,7 @@ private fun Header(
             modifier = Modifier
                 .padding(start = 32.dp)
                 .testTag("balance")
+                .expressivePress()
                 .clickableNoIndication(rememberInteractionSource()) {
                     onBalanceClick()
                 },
@@ -658,6 +660,7 @@ private fun Header(
             BalanceRowMedium(
                 modifier = Modifier
                     .padding(start = 32.dp)
+                    .expressivePress()
                     .clickableNoIndication(rememberInteractionSource()) {
                         onBalanceClick()
                     },
@@ -739,6 +742,7 @@ private fun Item(
     Row(
         modifier = Modifier
             .padding(start = 24.dp, bottom = 8.dp)
+            .expressivePress()
             .clickableNoIndication(rememberInteractionSource()) {
                 when {
                     account != null -> {

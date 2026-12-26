@@ -24,6 +24,7 @@ import com.saz.design.l1_buildingBlocks.SpacerWeight
 import com.saz.exchangerates.data.RateUi
 import com.saz.legacy.SazWalletComponentPreview
 import com.saz.legacy.utils.format
+import com.saz.ui.component.expressivePress
 
 @Composable
 fun RateItem(
@@ -34,7 +35,7 @@ fun RateItem(
 ) {
     OutlinedCard(
         modifier = modifier
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp).expressivePress(),
         onClick = onClick
     ) {
         Row(
@@ -66,7 +67,7 @@ fun RateItem(
 
             if (onDelete != null) {
                 SpacerWeight(weight = 1f)
-                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
+                IconButton(modifier = Modifier.expressivePress(), shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Outlined.Delete,
                         contentDescription = "Delete rate",

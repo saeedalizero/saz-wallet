@@ -59,6 +59,7 @@ import com.saz.legacy.utils.toLowerCaseLocal
 import com.saz.navigation.navigation
 import com.saz.onboarding.components.OnboardingToolbar
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.saz.wallet.ui.theme.Green
 import com.saz.wallet.ui.theme.Saz
@@ -192,7 +193,7 @@ fun BoxWithConstraintsScope.OnboardingAccounts(
                 .navigationBarsPadding()
                 .padding(bottom = 20.dp)
                 .height(56.dp)
-                .testTag("next"),
+                .testTag("next").expressivePress(),
             shape = RoundedCornerShape(percent = 50),
         ) {
             Text(
@@ -270,6 +271,7 @@ private fun SuggestionChips(
         }
 
         AssistChip(
+            modifier = Modifier.expressivePress(),
             onClick = onAddNew,
             label = { Text(stringResource(R.string.add_new)) },
             leadingIcon = {
@@ -299,7 +301,7 @@ private fun AccountCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp).expressivePress(),
         shape = RoundedCornerShape(
             topStart = 28.dp,
             topEnd = 8.dp,

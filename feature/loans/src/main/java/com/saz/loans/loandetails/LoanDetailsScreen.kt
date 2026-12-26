@@ -77,6 +77,7 @@ import com.saz.navigation.LoanDetailsScreen
 import com.saz.navigation.TransactionsScreen
 import com.saz.navigation.navigation
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.ui.time.TimeFormatter
 import com.saz.wallet.domain.data.SazCurrency
 import com.saz.wallet.ui.theme.components.BalanceRow
@@ -295,6 +296,7 @@ private fun Header(
             modifier = Modifier
                 .padding(start = 32.dp)
                 .testTag("loan_amount")
+                .expressivePress()
                 .clickableNoIndication(rememberInteractionSource()) {
                     onAmountClick()
                 },
@@ -329,6 +331,7 @@ private fun LoanItem(
     Row(
         modifier = Modifier
             .padding(start = 24.dp, bottom = 8.dp)
+            .expressivePress()
             .clickableNoIndication(rememberInteractionSource()) {
                 onClick()
             },
@@ -570,7 +573,7 @@ private fun LoanInfoCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .align(Alignment.CenterHorizontally),
+                .align(Alignment.CenterHorizontally).expressivePress(),
             onClick = onAddRecord,
         ) {
             Icon(
@@ -790,7 +793,7 @@ private fun AccountChip(
     onClick: () -> Unit,
 ) {
     AssistChip(
-        modifier = modifier,
+        modifier = modifier.expressivePress(),
         onClick = onClick,
         label = { Text(text = account.name) },
         leadingIcon = {

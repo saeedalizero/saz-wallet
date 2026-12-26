@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -21,6 +22,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.saz.accounts.AccountsTab
 import com.saz.base.model.TransactionType
+import com.saz.categories.CategoriesScreen
 import com.saz.design.system.SazMotion
 import com.saz.home.HomeTab
 import com.saz.legacy.SazWalletPreview
@@ -28,10 +30,13 @@ import com.saz.legacy.data.model.MainTab
 import com.saz.legacy.sazWalletCtx
 import com.saz.legacy.utils.onScreenStart
 import com.saz.legacy.utils.rememberNotificationPermissionRequester
+import com.saz.navigation.CategoriesScreen
 import com.saz.navigation.EditPlannedScreen
 import com.saz.navigation.EditTransactionScreen
 import com.saz.navigation.MainScreen
 import com.saz.navigation.navigation
+import com.saz.settings.SettingsScreen
+import com.saz.ui.component.LocalIsMainTab
 import com.saz.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.saz.wallet.ui.theme.modal.edit.AccountModal
 import com.saz.wallet.ui.theme.modal.edit.AccountModalData
@@ -107,6 +112,12 @@ private fun BoxWithConstraintsScope.UI(
             when (currentTab) {
                 MainTab.HOME -> HomeTab()
                 MainTab.ACCOUNTS -> AccountsTab()
+                MainTab.CATEGORIES -> CompositionLocalProvider(LocalIsMainTab provides true) {
+                    CategoriesScreen(screen = CategoriesScreen)
+                }
+                MainTab.SETTINGS -> CompositionLocalProvider(LocalIsMainTab provides true) {
+                    SettingsScreen()
+                }
             }
         }
     }

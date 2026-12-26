@@ -67,6 +67,7 @@ import com.saz.navigation.navigation
 import com.saz.ui.R
 import com.saz.ui.component.OpenSourceCard
 import com.saz.ui.component.SazLoadingIndicator
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.ui.theme.modal.AddModalBackHandling
 import com.saz.wallet.ui.theme.wallet.AmountCurrencyB1
 import java.util.UUID
@@ -194,7 +195,7 @@ private fun TopBar(
         IconButton(
             shapes = IconButtonDefaults.shapes(),
             onClick = onClose,
-            modifier = Modifier.testTag("more_menu_close"),
+            modifier = Modifier.testTag("more_menu_close").expressivePress(),
         ) {
             Icon(
                 imageVector = Icons.Rounded.Close,
@@ -217,7 +218,7 @@ private fun TopBar(
             shapes = IconButtonDefaults.shapes(),
             onClick = onSync,
             enabled = !syncing,
-            modifier = Modifier.testTag("more_menu_sync"),
+            modifier = Modifier.testTag("more_menu_sync").expressivePress(),
         ) {
             if (syncing) {
                 SazLoadingIndicator(modifier = Modifier.size(20.dp))

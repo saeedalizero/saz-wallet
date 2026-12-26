@@ -46,6 +46,7 @@ import com.saz.navigation.SazPreview
 import com.saz.navigation.navigation
 import com.saz.navigation.screenScopedViewModel
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import kotlinx.collections.immutable.persistentListOf
 
 @Composable
@@ -235,7 +236,7 @@ private fun ProjectInfoButton(
 ) {
     OutlinedButton(
         shapes = ButtonDefaults.shapes(),
-        modifier = modifier,
+        modifier = modifier.expressivePress(),
         onClick = onClick
     ) {
         icon()
@@ -263,6 +264,7 @@ private fun ContributorsErrorState(
             color = MaterialTheme.colorScheme.error
         )
         ElevatedButton(
+            modifier = Modifier.expressivePress(),
             shapes = ButtonDefaults.shapes(),
             onClick = onClick
         ) {
@@ -285,8 +287,8 @@ private fun ContributorCard(contributor: Contributor) {
     val browser = LocalUriHandler.current
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().expressivePress(),
+        shape = MaterialTheme.shapes.largeIncreased,
         onClick = {
             if (contributor.githubProfileUrl.isNotBlank()) {
                 browser.openUri(contributor.githubProfileUrl)
@@ -340,7 +342,7 @@ private fun GitHubButton(
     onClick: () -> Unit
 ) {
     FloatingActionButton(
-        modifier = modifier,
+        modifier = modifier.expressivePress(),
         onClick = onClick,
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary

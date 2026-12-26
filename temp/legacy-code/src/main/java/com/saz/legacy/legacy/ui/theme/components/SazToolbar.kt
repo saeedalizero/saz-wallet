@@ -19,6 +19,7 @@ enum class BackButtonType {
 @Composable
 fun SazToolbar(
     onBack: () -> Unit,
+    showBack: Boolean = true,
     backButtonType: BackButtonType = BackButtonType.BACK,
     paddingTop: Dp = 16.dp,
     paddingBottom: Dp = 16.dp,
@@ -27,27 +28,28 @@ fun SazToolbar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // Opaque M3 surface so sticky toolbars don't show scrolled content through them.
             .background(MaterialTheme.colorScheme.surface)
             .padding(top = paddingTop, bottom = paddingBottom),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Spacer(Modifier.width(20.dp))
 
-        when (backButtonType) {
-            BackButtonType.BACK -> {
-                BackButton(
-                    modifier = Modifier.testTag("toolbar_back")
-                ) {
-                    onBack()
+        if (showBack) {
+            when (backButtonType) {
+                BackButtonType.BACK -> {
+                    BackButton(
+                        modifier = Modifier.testTag("toolbar_back")
+                    ) {
+                        onBack()
+                    }
                 }
-            }
 
-            BackButtonType.CLOSE -> {
-                CloseButton(
-                    modifier = Modifier.testTag("toolbar_close")
-                ) {
-                    onBack()
+                BackButtonType.CLOSE -> {
+                    CloseButton(
+                        modifier = Modifier.testTag("toolbar_close")
+                    ) {
+                        onBack()
+                    }
                 }
             }
         }

@@ -24,6 +24,7 @@ import com.saz.legacy.data.model.totalOwed
 import com.saz.legacy.ui.component.CreditCurrencySummary
 import com.saz.legacy.ui.component.CreditOwedTotalRow
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.ui.theme.components.ItemIconSDefaultIcon
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -49,7 +50,7 @@ fun CreditCardsSection(
             TextButton(shapes = ButtonDefaults.shapes(), onClick = onAddCard) { Text(stringResource(R.string.add)) }
         }
         cards.forEach { card ->
-            ElevatedCard(onClick = { onCardClick(card) }, modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(onClick = { onCardClick(card) }, modifier = Modifier.fillMaxWidth().expressivePress()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

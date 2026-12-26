@@ -29,8 +29,8 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.saz.ui.R
 
-private val WidgetCornerRadius = 16.dp
-private val PillCornerRadius = 12.dp
+private val WidgetCornerRadius = 28.dp
+private val PillCornerRadius = 24.dp
 
 /**
  * Wallet balance widget body. Colours come from [GlanceTheme] (Material You on Android 12+, the

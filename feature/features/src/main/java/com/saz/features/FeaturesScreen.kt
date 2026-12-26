@@ -16,7 +16,6 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,6 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saz.navigation.navigation
 import com.saz.navigation.screenScopedViewModel
+import com.saz.ui.component.ExpressiveSwitch
+import com.saz.ui.component.expressivePress
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
@@ -130,7 +131,7 @@ private fun FeatureRow(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().expressivePress(),
         onClick = onToggleClick,
     ) {
         Row(
@@ -152,7 +153,7 @@ private fun FeatureRow(
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Switch(checked = feature.enabled, onCheckedChange = { onToggleClick() })
+            ExpressiveSwitch(checked = feature.enabled, onCheckedChange = { onToggleClick() })
         }
     }
 }

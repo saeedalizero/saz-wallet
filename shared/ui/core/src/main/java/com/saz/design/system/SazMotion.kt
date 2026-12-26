@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.IntSize
 object SazMotion {
     /** Shared-axis travel = ~1/[SLIDE_FRACTION] of the container width. */
     private const val SLIDE_FRACTION = 5
-    private const val SPATIAL_DAMPING = 0.9f
+    private const val SPATIAL_DAMPING = 0.82f
     private const val SPATIAL_STIFFNESS = 380f
     private const val EFFECTS_STIFFNESS = 1200f
 

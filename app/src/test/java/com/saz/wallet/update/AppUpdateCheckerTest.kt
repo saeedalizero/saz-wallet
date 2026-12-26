@@ -40,27 +40,25 @@ class AppUpdateCheckerTest {
     }
 
     @Test
-    fun `uses the Android build code when version series changes`() {
+    fun `uses Android version code when the version series changes`() {
+        val preview = release(
+            tag = "v0.2",
+            prerelease = true,
+            body = "**Version:** 0.2 (build 228)",
+        )
+
         pickUpdate(
-            release(
-                tag = "v0.1",
-                prerelease = true,
-                body = "**Version:** 0.1 (build 227)"
-            ),
+            preview,
             currentVersionName = "1.0.17",
             skippedVersion = null,
             currentVersionCode = 226,
-        )?.version shouldBe "0.1"
+        )?.version shouldBe "0.2"
 
         pickUpdate(
-            release(
-                tag = "v0.1",
-                prerelease = true,
-                body = "**Version:** 0.1 (build 227)"
-            ),
-            currentVersionName = "1.0.17",
+            preview,
+            currentVersionName = "0.1",
             skippedVersion = null,
-            currentVersionCode = 227,
+            currentVersionCode = 228,
         ).shouldBeNull()
     }
 
@@ -84,18 +82,19 @@ class AppUpdateCheckerTest {
     }
 
     @Test
-    fun `never offers drafts but does offer a newer pre-release`() {
+    fun `ignores drafts but offers a newer pre-release`() {
+        val preview = release(
+            tag = "v0.2",
+            prerelease = true,
+            body = "**Version:** 0.2 (build 228)",
+        )
         pickUpdate(release(draft = true), "1.0.8", null).shouldBeNull()
         pickUpdate(
-            release(
-                tag = "v0.1",
-                prerelease = true,
-                body = "**Version:** 0.1 (build 227)"
-            ),
+            preview,
             currentVersionName = "1.0.17",
             skippedVersion = null,
             currentVersionCode = 226,
-        )?.version shouldBe "0.1"
+        )?.version shouldBe "0.2"
     }
 
     @Test

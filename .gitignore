@@ -64,10 +64,9 @@ captures/
 .idea/other.xml
 .idea/appInsightsSettings.xml
 
-# Keystore files: never commit a release key. The shared debug key is the one exception.
+# Keystore files: never commit signing keys.
 *.jks
 *.keystore
-# Signing keystores are never committed
 
 # External native build folder generated in Android Studio 2.2 and later
 .externalNativeBuild

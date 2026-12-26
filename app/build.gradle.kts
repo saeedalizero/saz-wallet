@@ -25,8 +25,6 @@ android {
     }
 
     signingConfigs {
-
-
         create("release") {
             storeFile = file("../sign.jks")
             storePassword = System.getenv("SIGNING_STORE_PASSWORD")
@@ -87,7 +85,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
 
             applicationIdSuffix = ".debug"
-            resValue("string", "app_name", "SAZ Wallet Preview")
+            resValue("string", "app_name", "SAZ Wallet")
         }
     }
 

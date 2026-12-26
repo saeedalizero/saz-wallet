@@ -1,7 +1,6 @@
 package com.saz.wallet.update
 
 import com.saz.wallet.BuildConfig
-
 import com.saz.base.di.AppCoroutineScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +30,7 @@ class AppUpdateController @Inject constructor(
 
     /** Checks GitHub once per app process; later calls (e.g. activity recreation) do nothing. */
     fun checkOnce() {
-        // Preview/debug uses a different application ID and cannot install the production package.
+        // Debug/demo builds use a different application ID and cannot install the production APK.
         if (BuildConfig.APPLICATION_ID != "com.saz.wallet") return
         if (!checkStarted.compareAndSet(false, true)) return
         scope.launch {

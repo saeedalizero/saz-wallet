@@ -53,7 +53,7 @@ fun BoxScope.SazBottomActionBar(
                 .padding(horizontal = SazSpacing.screenGutter, vertical = SazSpacing.itemGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = onNavigateBack) {
+            FilledTonalIconButton(modifier = Modifier.expressivePress(), shapes = IconButtonDefaults.shapes(), onClick = onNavigateBack) {
                 Icon(
                     imageVector = navigationIcon,
                     contentDescription = navigationContentDescription,

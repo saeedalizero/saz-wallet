@@ -49,6 +49,7 @@ import com.saz.onboarding.components.OnboardingProgressSlider
 import com.saz.onboarding.components.OnboardingToolbar
 import com.saz.onboarding.components.Suggestions
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.saz.wallet.ui.theme.Green
 import com.saz.wallet.ui.theme.Orange
@@ -186,7 +187,7 @@ fun BoxWithConstraintsScope.OnboardingCategories(
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = 20.dp)
-                .height(56.dp),
+                .height(56.dp).expressivePress(),
         ) {
             Text(
                 text = stringResource(R.string.finish),

@@ -23,7 +23,7 @@ fun SazListCard(
     if (onClick != null) {
         Card(
             onClick = onClick,
-            modifier = modifier,
+            modifier = modifier.expressivePress(),
             shape = MaterialTheme.shapes.largeIncreased,
             colors = colors,
             content = content,

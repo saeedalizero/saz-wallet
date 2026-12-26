@@ -27,6 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.saz.legacy.SazWalletPreview
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 
 @Composable
 internal fun BoxWithConstraintsScope.BudgetBottomBar(
@@ -47,7 +48,7 @@ internal fun BoxWithConstraintsScope.BudgetBottomBar(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = onClose) {
+            FilledTonalIconButton(modifier = Modifier.expressivePress(), shapes = IconButtonDefaults.shapes(), onClick = onClose) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.back)
@@ -59,7 +60,7 @@ internal fun BoxWithConstraintsScope.BudgetBottomBar(
             Button(
                 shapes = ButtonDefaults.shapes(),
                 onClick = onAdd,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).expressivePress()
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,

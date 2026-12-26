@@ -34,7 +34,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -64,6 +63,8 @@ import com.saz.legacy.ui.component.CreditCurrencySummary
 import com.saz.legacy.ui.component.CreditOwedTotalRow
 import com.saz.legacy.utils.format
 import com.saz.ui.R
+import com.saz.ui.component.ExpressiveSwitch
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.ui.theme.components.ItemIconSDefaultIcon
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -141,7 +142,8 @@ internal fun CreditCardEditor(
                 label = { Text(stringResource(R.string.card_name)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !busy
+                enabled = !busy,
+                shape = MaterialTheme.shapes.large,
             )
             CurrencyChoice(
                 stringResource(R.string.main_currency),
@@ -151,7 +153,7 @@ internal fun CreditCardEditor(
             MoneyField(limit, { limit = it }, stringResource(R.string.credit_limit_in, currency), !busy)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.dual_currency_card), Modifier.weight(1f))
-                Switch(checked = dual, onCheckedChange = { dual = it }, enabled = secondary == null && !busy)
+                ExpressiveSwitch(checked = dual, onCheckedChange = { dual = it }, enabled = secondary == null && !busy)
             }
             if (primary != null) HelperText(stringResource(R.string.credit_currency_locked))
             if (dual) {
@@ -208,7 +210,7 @@ internal fun CreditCardEditor(
             HelperText(stringResource(R.string.credit_cycle_help))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.include_account_in_balance), Modifier.weight(1f))
-                Switch(checked = includeInBalance, onCheckedChange = { includeInBalance = it }, enabled = !busy)
+                ExpressiveSwitch(checked = includeInBalance, onCheckedChange = { includeInBalance = it }, enabled = !busy)
             }
             HelperText(stringResource(R.string.credit_include_in_balance_help))
             Text(stringResource(R.string.credit_color), style = MaterialTheme.typography.labelLarge)
@@ -286,7 +288,7 @@ internal fun CreditCardEditor(
                         )
                     )
                 }
-            }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+            }, enabled = !busy, modifier = Modifier.fillMaxWidth().expressivePress()) {
                 Text(stringResource(if (busy) R.string.credit_saving else R.string.save))
             }
             TextButton(
@@ -352,10 +354,12 @@ internal fun CreditCardDetailsSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     card.accounts.forEach { account ->
                         FilterChip(
+                            modifier = Modifier.expressivePress(),
                             selected = selectedCurrency == account.account.asset.code,
                             onClick = { selectedCurrency = account.account.asset.code },
                             enabled = !busy,
-                            label = { Text(account.account.asset.code) }
+                            label = { Text(account.account.asset.code) },
+                            shape = MaterialTheme.shapes.large,
                         )
                     }
                 }
@@ -368,7 +372,7 @@ internal fun CreditCardDetailsSheet(
                         shapes = ButtonDefaults.shapes(),
                         onClick = { chooseSource = true },
                         enabled = !busy,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().expressivePress()
                     ) {
                         Text(
                             source?.let { "${it.account.name.value} · ${it.account.asset.code}" }
@@ -404,7 +408,7 @@ internal fun CreditCardDetailsSheet(
                                 )
                             )
                         }
-                    }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    }, enabled = !busy, modifier = Modifier.fillMaxWidth().expressivePress()) {
                         Text(stringResource(if (busy) R.string.credit_saving else R.string.credit_payment_record))
                     }
                     HelperText(stringResource(R.string.credit_payment_disclaimer))
@@ -551,7 +555,7 @@ private fun LimitModeOption(
 @Composable
 private fun CurrencyChoice(label: String, value: String, enabled: Boolean, onChange: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+    OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().expressivePress()) {
         Text("$label · $value")
     }
     if (expanded) {
@@ -587,7 +591,13 @@ private fun SearchChoiceDialog(
     val matches = choices.filter { it.second.contains(query.trim(), ignoreCase = true) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(query, { query = it }, label = { Text(searchLabel) }, singleLine = true)
+            OutlinedTextField(
+                query,
+                { query = it },
+                label = { Text(searchLabel) },
+                singleLine = true,
+                shape = MaterialTheme.shapes.large
+            )
             if (matches.isEmpty()) Text(stringResource(R.string.no_matching_accounts))
             LazyColumn(Modifier.heightIn(max = 320.dp)) {
                 items(matches, key = { it.first }) { choice ->
@@ -613,7 +623,8 @@ private fun MoneyField(value: String, onChange: (String) -> Unit, label: String,
         singleLine = true,
         enabled = enabled,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
     )
 }
 
@@ -657,6 +668,7 @@ private fun DayOfMonthField(
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled),
+            shape = MaterialTheme.shapes.large,
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
