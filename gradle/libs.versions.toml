@@ -9,13 +9,14 @@ ktor = "2.3.13"
 arrow = "1.2.4"
 kotest = "5.9.1"
 # https://developer.android.com/jetpack/androidx/releases/compose
-# material3 1.5.0-alpha25 is the newest release with the Material 3 Expressive APIs that still
-# supports minSdk 23 (Android 6). 1.5.0 stable and Compose 1.13 require minSdk 24.
+# Keep the Android 6 / API 23 support contract. The handbook snapshot notes that Material 3
+# 1.5.0 stable requires minSdk 24; use the newest compatible Expressive line until the minimum
+# Android version is intentionally raised. Re-check official release notes before each upgrade.
 compose = "1.12.1"
 # material-icons-extended is frozen — Google stopped publishing it in lockstep with Compose
 # after 1.7.x, so it must be pinned to its last release independently of `compose`.
 compose-icons = "1.7.8"
-# Material3 1.4.x ships the Material 3 Expressive APIs (MaterialExpressiveTheme,
+# Material 3's compatible Expressive alpha line ships MaterialExpressiveTheme,
 # MaterialShapes, MotionScheme, expressive FAB / loading indicators).
 compose-material3 = "1.5.0-alpha25"
 molecule = "2.2.0"
