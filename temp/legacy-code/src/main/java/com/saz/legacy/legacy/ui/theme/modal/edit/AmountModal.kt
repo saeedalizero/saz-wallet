@@ -207,10 +207,9 @@ fun AmountCurrency(
 ) {
     val style = UI.typo.nH2.style(
         fontWeight = FontWeight.Bold,
-        color = UI.colors.pureInverse
+        color = UI.colors.pureInverse,
     ).copy(textAlign = TextAlign.Center)
-    // One line that shrinks to fit long amounts; if even the smallest size can't fit, the start
-    // is elided so the digits being typed stay visible.
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -223,16 +222,22 @@ fun AmountCurrency(
         BasicText(
             modifier = Modifier.fillMaxWidth(),
             text = buildAnnotatedString {
-            append(amount.ifBlank { "0" })
-            if (currency.isNotEmpty()) {
-                withStyle(SpanStyle(fontWeight = FontWeight.Normal)) { append(" $currency") }
-            }
-        },
-        style = style,
-        maxLines = 1,
-        overflow = TextOverflow.StartEllipsis,
-        autoSize = TextAutoSize.StepBased(minFontSize = AmountMinFontSize, maxFontSize = style.fontSize),
-    )
+                append(amount.ifBlank { "0" })
+                if (currency.isNotEmpty()) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Normal)) {
+                        append(" $currency")
+                    }
+                }
+            },
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.StartEllipsis,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = AmountMinFontSize,
+                maxFontSize = style.fontSize,
+            ),
+        )
+    }
 }
 
 private val AmountMinFontSize = 18.sp
