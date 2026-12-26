@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -243,7 +244,7 @@ fun BoxWithConstraintsScope.CalculatorModal(
 }
 
 @Composable
-private fun CalculatorRow(content: @Composable Row.() -> Unit) {
+private fun CalculatorRow(content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -253,7 +254,7 @@ private fun CalculatorRow(content: @Composable Row.() -> Unit) {
 }
 
 @Composable
-private fun CalculatorKey(
+private fun RowScope.CalculatorKey(
     text: String,
     tag: String,
     modifier: Modifier = Modifier.weight(1f),
@@ -342,7 +343,7 @@ private fun calculate(expression: String): Double? = runCatching {
 @Composable
 private fun Preview() {
     SazWalletPreview {
-        BoxWithConstraintsScopePreview {
+        androidx.compose.foundation.layout.BoxWithConstraints {
             CalculatorModal(
                 visible = true,
                 initialAmount = 2500.0,
@@ -354,7 +355,3 @@ private fun Preview() {
     }
 }
 
-@Composable
-private fun BoxWithConstraintsScopePreview(content: @Composable BoxWithConstraintsScope.() -> Unit) {
-    androidx.compose.foundation.layout.BoxWithConstraints(content = content)
-}
