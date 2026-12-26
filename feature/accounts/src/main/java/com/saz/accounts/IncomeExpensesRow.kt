@@ -36,9 +36,7 @@ fun IncomeExpensesRow(
 ) {
     // Financial values stay neutral outside the Home balance card. Account/category visuals
     // provide context without tinting each amount green or red.
-    val neutralAmountColor = textColor.takeOrElse { MaterialTheme.colorScheme.onSurface }
-    val incomeColor = neutralAmountColor
-    val expensesColor = neutralAmountColor
+    val amountColor = textColor.takeOrElse { MaterialTheme.colorScheme.onSurface }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -49,7 +47,7 @@ fun IncomeExpensesRow(
         }
 
         LabelAmountColumn(
-            textColor = incomeColor,
+            textColor = amountColor,
             label = incomeLabel,
             amount = income,
             currency = currency,
@@ -81,7 +79,7 @@ fun IncomeExpensesRow(
         }
 
         LabelAmountColumn(
-            textColor = expensesColor,
+            textColor = amountColor,
             label = expensesLabel,
             amount = expenses,
             currency = currency,
