@@ -13,18 +13,21 @@ class AppUpdateCheckerTest {
         "https://github.com/saeedalizero/saz-wallet/releases/download/v1.0.9/app-release.apk"
     private val pageUrl = "https://github.com/saeedalizero/saz-wallet/releases/tag/v1.0.9"
 
+    @Suppress("LongParameterList")
     private fun release(
         tag: String = "v1.0.9",
         draft: Boolean = false,
         prerelease: Boolean = false,
         htmlUrl: String = pageUrl,
         assets: List<AssetDto> = listOf(AssetDto("app-release.apk", apkUrl)),
+        body: String = "",
     ) = ReleaseDto(
         tagName = tag,
         htmlUrl = htmlUrl,
         draft = draft,
         prerelease = prerelease,
         assets = assets,
+        body = body,
     )
 
     @Test
@@ -34,6 +37,29 @@ class AppUpdateCheckerTest {
             currentVersion = "1.0.8",
             downloadUrl = apkUrl,
         )
+    }
+
+    @Test
+    fun `uses Android version code when the version series changes`() {
+        val preview = release(
+            tag = "v0.2",
+            prerelease = true,
+            body = "**Version:** 0.2 (build 228)",
+        )
+
+        pickUpdate(
+            preview,
+            currentVersionName = "1.0.17",
+            skippedVersion = null,
+            currentVersionCode = 226,
+        )?.version shouldBe "0.2"
+
+        pickUpdate(
+            preview,
+            currentVersionName = "0.1",
+            skippedVersion = null,
+            currentVersionCode = 228,
+        ).shouldBeNull()
     }
 
     @Test
@@ -56,9 +82,19 @@ class AppUpdateCheckerTest {
     }
 
     @Test
-    fun `never offers drafts or pre-releases`() {
+    fun `ignores drafts but offers a newer pre-release`() {
+        val preview = release(
+            tag = "v0.2",
+            prerelease = true,
+            body = "**Version:** 0.2 (build 228)",
+        )
         pickUpdate(release(draft = true), "1.0.8", null).shouldBeNull()
-        pickUpdate(release(prerelease = true), "1.0.8", null).shouldBeNull()
+        pickUpdate(
+            preview,
+            currentVersionName = "1.0.17",
+            skippedVersion = null,
+            currentVersionCode = 226,
+        )?.version shouldBe "0.2"
     }
 
     @Test
