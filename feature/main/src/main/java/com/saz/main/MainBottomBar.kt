@@ -34,9 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -156,24 +154,6 @@ fun BoxWithConstraintsScope.BottomBar(
             }
             AddFab(expanded = menuExpanded) {
                 if (tab == MainTab.ACCOUNTS) showAddAccountModal() else menuExpanded = !menuExpanded
-            }
-            NavPill {
-                NavItem(
-                    tab == MainTab.CATEGORIES,
-                    Icons.Rounded.Category,
-                    stringResource(R.string.categories),
-                    "categories",
-                ) {
-                    select(MainTab.CATEGORIES)
-                }
-                NavItem(
-                    tab == MainTab.SETTINGS,
-                    Icons.Rounded.Settings,
-                    stringResource(R.string.settings),
-                    "settings",
-                ) {
-                    select(MainTab.SETTINGS)
-                }
             }
         }
     }
