@@ -33,7 +33,7 @@ fun SazListCard(
     } else {
         Card(
             modifier = modifier,
-            shape = MaterialTheme.shapes.largeIncreased,
+            shape = shape,
             colors = colors,
             content = content,
         )
