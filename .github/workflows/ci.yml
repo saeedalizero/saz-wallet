@@ -60,10 +60,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: lint-report
-          path: app/build/reports/lint-results-release.html
+          path: build/reports/lint/lint.html
       - name: Fail on lint errors
         run: |
-          if [ -f app/build/reports/lint-results-release.xml ] && grep -q 'severity="Error"' app/build/reports/lint-results-release.xml; then
+          if [ -f build/reports/lint/lint.xml ] && grep -q 'severity="Error"' build/reports/lint/lint.xml; then
             echo "Lint errors found. Failing the build."
             exit 1
           fi
