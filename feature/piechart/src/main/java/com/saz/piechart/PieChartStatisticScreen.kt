@@ -384,9 +384,10 @@ private fun CategoryAmountCard(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(backgroundColor, MaterialTheme.shapes.large)
-            .thenIf(selectedState) {
-                border(2.dp, categoryColor, MaterialTheme.shapes.large)
-            }
+            .then(
+                if (selectedState) Modifier.border(2.dp, categoryColor, MaterialTheme.shapes.large)
+                else Modifier
+            )
             .clickable {
                 onClick()
             }
@@ -434,7 +435,6 @@ private fun CategoryAmountCard(
                 PercentText(
                     amount = amount,
                     totalAmount = totalAmount,
-                    selectedState = selectedState
                 )
 
                 Spacer(Modifier.width(24.dp))
