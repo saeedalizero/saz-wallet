@@ -61,7 +61,7 @@ fun SazSearchField(
             }
         },
         singleLine = true,
-        shape = MaterialTheme.shapes.largeIncreased,
+        shape = MaterialTheme.shapes.medium,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(
             onSearch = {
