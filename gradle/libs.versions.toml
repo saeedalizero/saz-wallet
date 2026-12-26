@@ -32,7 +32,7 @@ min-sdk = "23"
 compile-sdk = "37"
 build-tools = "37.0.0"
 version-name = "0.1"
-version-code = "226"
+version-code = "227"
 jvm-target = "17"
 desugar = "2.1.5"
 
