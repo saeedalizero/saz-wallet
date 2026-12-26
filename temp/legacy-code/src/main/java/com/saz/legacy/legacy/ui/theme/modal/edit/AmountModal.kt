@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +59,7 @@ import com.saz.legacy.utils.hideKeyboard
 import com.saz.legacy.utils.localDecimalSeparator
 import com.saz.legacy.utils.onScreenStart
 import com.saz.ui.R
+import com.saz.ui.component.expressivePress
 import com.saz.wallet.ui.theme.Red
 import com.saz.wallet.ui.theme.components.SazIcon
 import com.saz.wallet.ui.theme.modal.ModalPositiveButton
@@ -208,11 +211,18 @@ fun AmountCurrency(
     ).copy(textAlign = TextAlign.Center)
     // One line that shrinks to fit long amounts; if even the smallest size can't fit, the start
     // is elided so the digits being typed stay visible.
-    BasicText(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp),
-        text = buildAnnotatedString {
+            .padding(horizontal = 24.dp)
+            .clip(RoundedCornerShape(26.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 20.dp, vertical = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            modifier = Modifier.fillMaxWidth(),
+            text = buildAnnotatedString {
             append(amount.ifBlank { "0" })
             if (currency.isNotEmpty()) {
                 withStyle(SpanStyle(fontWeight = FontWeight.Normal)) { append(" $currency") }
@@ -490,6 +500,7 @@ private fun circleButtonModifier(
         .size(size)
         .clip(CircleShape)
         .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+        .expressivePress()
         .clickable(
             onClick = onClick
         )
