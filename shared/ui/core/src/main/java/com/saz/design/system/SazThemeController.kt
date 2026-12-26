@@ -13,6 +13,7 @@ import com.saz.design.system.colors.SazColors
  */
 enum class SazAccent(val shades: ColorShades) {
     Purple(SazColors.Purple),
+    Grey(SazColors.Grey),
     Blue(SazColors.Blue),
     Green(SazColors.Green),
     Orange(SazColors.Orange),
