@@ -86,6 +86,7 @@ import com.saz.wallet.ui.theme.modal.DURATION_MODAL_ANIM
 import com.saz.wallet.ui.theme.modal.ModalSave
 import com.saz.wallet.ui.theme.modal.ModalSet
 import com.saz.wallet.ui.theme.modal.edit.AmountModal
+import com.saz.wallet.ui.theme.modal.edit.CalculatorModal
 import com.saz.wallet.ui.theme.toComposeColor
 import kotlinx.collections.immutable.toImmutableList
 import java.util.Locale
@@ -127,6 +128,8 @@ fun BoxWithConstraintsScope.EditBottomSheet(
 ) {
     val sheetScrollState = contentScrollState ?: rememberScrollState()
     var accountPickerTarget by remember { mutableStateOf<AccountPickerTarget?>(null) }
+    var calculatorModalShown by remember { mutableStateOf(false) }
+    val calculatorModalId = remember { UUID.randomUUID() }
     val rootView = LocalView.current
     var keyboardShown by remember { mutableStateOf(false) }
 
@@ -256,6 +259,9 @@ fun BoxWithConstraintsScope.EditBottomSheet(
             onShowAmountModal = {
                 setAmountModalShown(true)
             },
+            onShowCalculatorModal = {
+                calculatorModalShown = true
+            },
             onAccountMiniClick = {
                 hideKeyboard(rootView)
                 internalExpanded = true
@@ -348,6 +354,15 @@ fun BoxWithConstraintsScope.EditBottomSheet(
     ) {
         onAmountChanged(it)
     }
+
+    CalculatorModal(
+        id = calculatorModalId,
+        visible = calculatorModalShown,
+        initialAmount = amount.takeIf { it > 0 },
+        currency = currency,
+        dismiss = { calculatorModalShown = false },
+        onCalculation = onAmountChanged,
+    )
 
     accountPickerTarget?.let { target ->
         AccountPickerSheet(
@@ -689,68 +704,95 @@ private fun Amount(
     label: String,
     account: Account?,
     onShowAmountModal: () -> Unit,
+    onShowCalculatorModal: () -> Unit,
     showConvertedAmountText: String? = null,
     onAccountMiniClick: () -> Unit
 
 ) {
+    val percentCollapsed = 1f - percentExpanded
+    val balanceFontSize = lerp(40, 30, percentCollapsed)
+    val currencyFontSize = lerp(30, 18, percentCollapsed)
+
     Row(
-        modifier = Modifier,
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val percentCollapsed = 1f - percentExpanded
-        val balanceFontSize = lerp(40, 30, percentCollapsed)
-        val currencyFontSize = lerp(30, 18, percentCollapsed)
-
-        Spacer(Modifier.width(32.dp))
-
-        if (percentExpanded > 0.01f) {
-            Spacer(
-                Modifier.weight(
-                    (1f * percentExpanded).coerceAtLeast(0.01f)
-                )
-            )
-        }
-
-        Column {
-            BalanceRow(
-                modifier = Modifier
-                    .clickableNoIndication(rememberInteractionSource()) {
-                        onShowAmountModal()
-                    }
-                    .testTag("edit_amount_balance_row"),
-                currency = currency,
-                balance = amount,
-
-                spacerCurrency = 8.dp,
-
-                balanceFontSize = balanceFontSize.sp,
-                currencyFontSize = currencyFontSize.sp,
-
-                currencyUpfront = false
-            )
-            if (showConvertedAmountText != null) {
-                Text(
-                    text = showConvertedAmountText,
-                    style = UI.typo.nB2.style(
-                        color = UI.colors.pureInverse,
-                        fontWeight = FontWeight.SemiBold
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .expressivePress()
+                .clickableNoIndication(rememberInteractionSource()) {
+                    onShowAmountModal()
+                }
+                .testTag("edit_amount_balance_row"),
+            shape = RoundedCornerShape(26.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.amount),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                )
+                    Spacer(Modifier.height(4.dp))
+                    BalanceRow(
+                        currency = currency,
+                        balance = amount,
+                        spacerCurrency = 8.dp,
+                        balanceFontSize = balanceFontSize.sp,
+                        currencyFontSize = currencyFontSize.sp,
+                        currencyUpfront = false,
+                    )
+                    if (showConvertedAmountText != null) {
+                        Text(
+                            text = showConvertedAmountText,
+                            style = UI.typo.nB2.style(
+                                color = UI.colors.pureInverse,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        )
+                    }
+                }
+                Surface(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .expressivePress()
+                        .clickableNoIndication(rememberInteractionSource()) {
+                            onShowCalculatorModal()
+                        }
+                        .testTag("amount_calculator_button"),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ) {
+                    androidx.compose.foundation.layout.Box(
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        SazIcon(
+                            icon = R.drawable.ic_custom_calculator_m,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            contentDescription = stringResource(R.string.calculator),
+                        )
+                    }
+                }
             }
         }
 
-        Spacer(Modifier.weight(1f))
-
         if (percentExpanded < 1f && type != TransactionType.TRANSFER) {
+            Spacer(Modifier.width(8.dp))
             LabelAccountMini(
                 percentExpanded = percentExpanded,
                 label = label,
                 account = account,
-                onClick = onAccountMiniClick
+                onClick = onAccountMiniClick,
             )
         }
-
-        Spacer(Modifier.width(32.dp))
     }
 }
 
