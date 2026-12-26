@@ -1102,7 +1102,7 @@ Compose:
   ViewModelInjection:
     active: false
 
-SazExplicit:
+IvyExplicit:
   DataClassFunctions:
     active: true
   DataClassDefaultValues:
