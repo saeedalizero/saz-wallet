@@ -60,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -91,7 +92,6 @@ import com.saz.wallet.ui.theme.modal.CurrencyModal
 import com.saz.wallet.ui.theme.modal.DeleteModal
 import com.saz.wallet.ui.theme.modal.NameModal
 import com.saz.wallet.ui.theme.modal.ProgressModal
-import java.util.Locale
 
 @ExperimentalFoundationApi
 @Composable
@@ -357,7 +357,7 @@ private fun BoxWithConstraintsScope.UI(
                     SettingsDefaultButton(
                         icon = Icons.Outlined.Language,
                         text = stringResource(R.string.language),
-                        description = Locale.getDefault().displayName
+                        description = LocalLocale.current.platformLocale.displayName
                     ) {
                         onSwitchLanguage()
                     }
