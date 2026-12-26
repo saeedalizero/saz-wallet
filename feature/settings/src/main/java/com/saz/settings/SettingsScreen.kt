@@ -85,6 +85,7 @@ import com.saz.navigation.navigation
 import com.saz.navigation.screenScopedViewModel
 import com.saz.ui.R
 import com.saz.ui.component.ExpressiveSwitch
+import com.saz.ui.component.expressivePress
 import com.saz.ui.component.LocalIsMainTab
 import com.saz.wallet.domain.data.SazCurrency
 import com.saz.wallet.ui.theme.Gradient
@@ -795,6 +796,7 @@ private fun AccountCard(
             .fillMaxWidth()
             .clip(RectangleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh, RectangleShape)
+            .expressivePress()
             .clickable {
                 onCardClick()
             }
@@ -923,7 +925,7 @@ private fun SettingsButtonRow(
             .background(backgroundGradient.startColor, RectangleShape)
             .then(modifier)
             .thenIf(onClick != null) {
-                clickable {
+                expressivePress().clickable {
                     onClick?.invoke()
                 }
             },
@@ -943,6 +945,7 @@ private fun CurrencyButton(
             .fillMaxWidth()
             .clip(RectangleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh, RectangleShape)
+            .expressivePress()
             .clickable {
                 onClick()
             },
