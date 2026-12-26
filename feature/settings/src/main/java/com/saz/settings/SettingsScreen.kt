@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -58,7 +57,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
@@ -67,6 +69,8 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import com.saz.base.legacy.Theme
 import com.saz.data.sync.SyncMode
 import com.saz.design.utils.thenIf
@@ -83,6 +87,7 @@ import com.saz.navigation.navigation
 import com.saz.navigation.screenScopedViewModel
 import com.saz.ui.R
 import com.saz.ui.component.ExpressiveSwitch
+import com.saz.ui.component.expressivePress
 import com.saz.ui.component.LocalIsMainTab
 import com.saz.wallet.domain.data.SazCurrency
 import com.saz.wallet.ui.theme.Gradient
@@ -339,10 +344,14 @@ private fun BoxWithConstraintsScope.UI(
                 ) {
                     onSwitchTheme()
                 }
-
-                // Material You: system color toggle + accent picker.
-                com.saz.design.system.AppearanceCard()
             }
+
+            Spacer(Modifier.height(2.dp))
+
+            // Material You system colors and circular three-tone accent palettes.
+            com.saz.design.system.AppearanceCard(
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
         }
 
         item {
@@ -613,15 +622,42 @@ private fun BoxWithConstraintsScope.UI(
 
 /** Expressive segmented list: one large-cornered container, rows separated by a small gap. */
 @Composable
-private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
-    Column(
+private fun SettingsGroup(content: @Composable () -> Unit) {
+    Layout(
         modifier = Modifier
             .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraLarge),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .fillMaxWidth(),
         content = content,
-    )
+    ) { measurables, constraints ->
+        val gap = 2.dp.roundToPx()
+        val placeables = measurables.map { measurable ->
+            measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        }
+        val width = constraints.constrainWidth(
+            placeables.maxOfOrNull { it.width } ?: constraints.minWidth
+        )
+        val contentHeight = placeables.sumOf { it.height } + (gap * (placeables.size - 1).coerceAtLeast(0))
+        val height = constraints.constrainHeight(contentHeight)
+
+        layout(width, height) {
+            var y = 0
+            placeables.forEachIndexed { index, placeable ->
+                val isFirst = index == 0
+                val isLast = index == placeables.lastIndex
+                val segmentShape = RoundedCornerShape(
+                    topStart = if (isFirst) 24.dp else 4.dp,
+                    topEnd = if (isFirst) 24.dp else 4.dp,
+                    bottomEnd = if (isLast) 24.dp else 4.dp,
+                    bottomStart = if (isLast) 24.dp else 4.dp,
+                )
+                placeable.placeWithLayer(0, y) {
+                    shape = segmentShape
+                    clip = true
+                }
+                y += placeable.height + gap
+            }
+        }
+    }
 }
 
 @Composable
@@ -760,8 +796,9 @@ private fun AccountCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clip(RectangleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RectangleShape)
+            .expressivePress()
             .clickable {
                 onCardClick()
             }
@@ -885,12 +922,12 @@ private fun SettingsButtonRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraSmall)
+            .clip(RectangleShape)
             // Flat M3 tonal surface (no legacy gradient sheen / colored shadow).
-            .background(backgroundGradient.startColor, MaterialTheme.shapes.extraSmall)
+            .background(backgroundGradient.startColor, RectangleShape)
             .then(modifier)
             .thenIf(onClick != null) {
-                clickable {
+                expressivePress().clickable {
                     onClick?.invoke()
                 }
             },
@@ -908,8 +945,9 @@ private fun CurrencyButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clip(RectangleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RectangleShape)
+            .expressivePress()
             .clickable {
                 onClick()
             },

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -198,10 +199,10 @@ private fun LazyListScope.trnItems(
     onPayOrGet: (Transaction) -> Unit,
     onSkipTransaction: (Transaction) -> Unit,
 ) {
-    items(
+    itemsIndexed(
         items = transactions,
-        key = { it.id }
-    ) {
+        key = { _, transaction -> transaction.id }
+    ) { index, transaction ->
         val nav = navigation()
         Column(
             modifier = Modifier
@@ -211,10 +212,13 @@ private fun LazyListScope.trnItems(
             TransactionCard(
                 baseData = baseData,
 
-                transaction = it,
+                transaction = transaction,
                 shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
                 onPayOrGet = onPayOrGet,
-                onSkipTransaction = onSkipTransaction
+                onSkipTransaction = onSkipTransaction,
+                isFirstInGroup = index == 0,
+                isLastInGroup = index == transactions.lastIndex,
+                spacingBefore = if (index == 0) 12.dp else 2.dp
             ) { trn ->
                 onTransactionClick(
                     nav = nav,
@@ -235,47 +239,48 @@ private fun LazyListScope.historySection(
     onPayOrGet: (Transaction) -> Unit
 ) {
     if (history.isNotEmpty()) {
-        items(
+        itemsIndexed(
             items = history,
-            key = {
-                when (it) {
-                    is Transaction -> it.id.toString()
-                    is TransactionHistoryDateDivider -> it.date.toString()
+            key = { _, item ->
+                when (item) {
+                    is Transaction -> item.id.toString()
+                    is TransactionHistoryDateDivider -> item.date.toString()
                     else -> "unknown"
                 }
             }
-        ) {
+        ) { index, historyItem ->
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem(placementSpec = SazMotion.placementSpring())
             ) {
-                when (it) {
+                when (historyItem) {
                     is Transaction -> {
                         val nav = navigation()
+                        val previousIsTransaction = history.getOrNull(index - 1) is Transaction
+                        val nextIsTransaction = history.getOrNull(index + 1) is Transaction
 
                         TransactionCard(
                             baseData = baseData,
-
-                            transaction = it,
+                            transaction = historyItem,
                             shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
-                            onPayOrGet = onPayOrGet
+                            onPayOrGet = onPayOrGet,
+                            isFirstInGroup = !previousIsTransaction,
+                            isLastInGroup = !nextIsTransaction,
+                            spacingBefore = if (previousIsTransaction) 2.dp else 0.dp,
                         ) { trn ->
-                            onTransactionClick(
-                                nav = nav,
-                                transaction = trn
-                            )
+                            onTransactionClick(nav = nav, transaction = trn)
                         }
                     }
 
                     is TransactionHistoryDateDivider -> {
                         HistoryDateDivider(
-                            date = it.date,
+                            date = historyItem.date,
                             spacerTop = dateDividerMarginTop
-                                ?: if (it == history.firstOrNull()) 24.dp else 32.dp,
+                                ?: if (historyItem == history.firstOrNull()) 24.dp else 32.dp,
                             baseCurrency = baseData.baseCurrency,
-                            income = it.income,
-                            expenses = it.expenses
+                            income = historyItem.income,
+                            expenses = historyItem.expenses
                         )
                     }
                 }

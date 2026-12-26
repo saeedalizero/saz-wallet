@@ -77,4 +77,14 @@ object SazColors {
         dark = Color(0xFF8F2459),
         extraDark = Color(0xFF521433),
     )
+
+    val Grey = ColorShades(
+        extraLight = Color(0xFFF1F0F2),
+        light = Color(0xFFC7C6CA),
+        kindaLight = Color(0xFF9A9BA0),
+        primary = Color(0xFF73757A),
+        kindaDark = Color(0xFF5C5E64),
+        dark = Color(0xFF47474B),
+        extraDark = Color(0xFF2B2C30),
+    )
 }

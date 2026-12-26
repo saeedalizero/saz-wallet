@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.saz.base.legacy.LegacyTag
 import com.saz.base.legacy.Transaction
@@ -98,6 +100,9 @@ fun TransactionCard(
     shouldShowAccountSpecificColorInTransactions: Boolean,
     onPayOrGet: (Transaction) -> Unit,
     modifier: Modifier = Modifier,
+    isFirstInGroup: Boolean = true,
+    isLastInGroup: Boolean = true,
+    spacingBefore: Dp = 12.dp,
     onSkipTransaction: (Transaction) -> Unit = {},
     onClick: (Transaction) -> Unit,
 ) {
@@ -106,10 +111,16 @@ fun TransactionCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(top = 12.dp)
+            .padding(top = spacingBefore)
             .testTag("transaction_card"),
         onClick = if (accountExists) ({ onClick(transaction) }) else null,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(
+            topStart = if (isFirstInGroup) 24.dp else 4.dp,
+            topEnd = if (isFirstInGroup) 24.dp else 4.dp,
+            bottomEnd = if (isLastInGroup) 24.dp else 4.dp,
+            bottomStart = if (isLastInGroup) 24.dp else 4.dp,
+        ),
     ) {
         // TODO: Optimize this
         val transactionCurrency =
