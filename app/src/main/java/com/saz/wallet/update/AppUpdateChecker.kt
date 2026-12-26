@@ -32,9 +32,9 @@ data class AppUpdate(
 )
 
 /**
- * Looks up the latest GitHub release of this fork and decides whether to offer it. Pre-releases
- * and drafts are never offered (the `releases/latest` endpoint excludes them), and a version the
- * user chose to skip stays hidden until a newer one is published.
+ * Looks up the latest published GitHub release and decides whether to offer it. Drafts are
+ * ignored; pre-releases are included so existing installs can move onto the 0.x preview channel
+ * without reinstalling. A version the user chose to skip stays hidden until a newer one is published.
  */
 class AppUpdateChecker @Inject constructor(
     private val httpClient: HttpClient,
@@ -105,7 +105,11 @@ class AppUpdateChecker @Inject constructor(
                     header(HttpHeaders.UserAgent, "SazWallet/${BuildConfig.VERSION_NAME}")
                 }
                 // 404 = no releases yet, 403 = rate limited. Either way there is nothing to offer.
-                if (response.status.isSuccess()) response.body<ReleaseDto>() else null
+                if (response.status.isSuccess()) {
+                    response.body<List<ReleaseDto>>().firstOrNull { !it.draft }
+                } else {
+                    null
+                }
             }
         }
     } catch (e: CancellationException) {
@@ -123,7 +127,7 @@ class AppUpdateChecker @Inject constructor(
             skippedVersion: String?,
             currentVersionCode: Int? = null,
         ): AppUpdate? {
-            if (release.draft || release.prerelease) return null
+            if (release.draft) return null
             val current = AppVersion.parse(currentVersionName)
             val latest = AppVersion.parse(release.tagName)?.takeIf { latest ->
                 val releaseCode = release.buildVersionCode()
@@ -159,7 +163,7 @@ class AppUpdateChecker @Inject constructor(
         private fun String.isHttps(): Boolean = startsWith("https://")
 
         private const val LATEST_RELEASE_URL =
-            "https://api.github.com/repos/saeedalizero/saz-wallet/releases/latest"
+            "https://api.github.com/repos/saeedalizero/saz-wallet/releases?per_page=10"
         private const val RELEASE_APK_NAME = "app-release.apk"
         private val BUILD_CODE_REGEX = Regex("""\bbuild\s+(\d+)\b""", RegexOption.IGNORE_CASE)
         private const val REQUEST_TIMEOUT_MS = 10_000L
