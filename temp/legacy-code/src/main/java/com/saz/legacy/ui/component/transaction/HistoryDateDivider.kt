@@ -81,11 +81,7 @@ fun HistoryDateDivider(
         Text(
             text = "${cashflow.format(baseCurrency)} $baseCurrency",
             style = MaterialTheme.typography.bodyMedium,
-            color = if (cashflow > 0) {
-                MaterialTheme.colorScheme.income
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 
