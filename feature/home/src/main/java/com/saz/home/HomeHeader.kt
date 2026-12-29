@@ -69,7 +69,6 @@ import com.saz.ui.R
 import com.saz.ui.component.SazLoadingIndicator
 import com.saz.ui.component.expressivePress
 import com.saz.wallet.ui.theme.components.BalanceRowMini
-import com.saz.wallet.ui.theme.wallet.AmountCurrencyB1Row
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
