@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -486,14 +487,54 @@ private fun BalanceStat(
                 text = HiddenAmount,
                 style = MaterialTheme.typography.titleMedium,
                 color = amountColor,
+                maxLines = 1,
+                softWrap = false,
             )
         } else {
-            AmountCurrencyB1Row(
-                amount = amount,
-                currency = currency,
-                textColor = amountColor,
-                shortenBigNumbers = true,
-            )
+            // Each tile has a constrained width (half of the balance card). Keep the currency
+            // code indivisible and give it its own measured width; let the amount take the rest.
+            // Smaller typography on narrow tiles prevents "PKR" wrapping onto a second line.
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val compact = maxWidth < 152.dp
+                val amountStyle = if (compact) {
+                    MaterialTheme.typography.titleSmall
+                } else {
+                    MaterialTheme.typography.titleMedium
+                }
+                val currencyStyle = if (compact) {
+                    MaterialTheme.typography.labelMedium
+                } else {
+                    MaterialTheme.typography.labelLarge
+                }
+                val displayAmount = if (shouldShortAmount(amount)) {
+                    shortenAmount(amount)
+                } else {
+                    amount.format(currency)
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = displayAmount,
+                        modifier = Modifier.weight(1f),
+                        style = amountStyle,
+                        color = amountColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = currency,
+                        style = currencyStyle,
+                        color = amountColor,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
         }
     }
 }
